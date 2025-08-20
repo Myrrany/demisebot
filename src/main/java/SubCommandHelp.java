@@ -1,0 +1,16 @@
+import lombok.Data;
+
+@Data
+public class SubCommandHelp extends CommandHelp {
+
+    private CommandHelp topCommand;
+
+    SubCommandHelp(String name, String sd, String ld, String use, CommandHelp tc) {
+        super(name, sd,ld, use, false, CommandCategory.MOD);
+        this.topCommand = tc;
+    }
+
+    SubCommandHelp() {
+        super();
+    }
+}

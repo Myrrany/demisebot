@@ -1,0 +1,681 @@
+{
+  "random": {
+    "seed": 220804673923503,
+    "nextNextGaussian": 0.0,
+    "haveNextNextGaussian": false
+  },
+  "attacks": [],
+  "settings": {
+    "deflectTime": {
+      "seconds": 7200,
+      "nanos": 0
+    },
+    "lives": 3,
+    "devChannelId": 864461308254093314,
+    "modChannelId": 701715560810938423,
+    "newsChannelId": 865322478918565948,
+    "rules": "No rules here. Hey, mods? Maybe add some rules...",
+    "deflect": false,
+    "attack": false,
+    "dailyDeflects": 3,
+    "dailyAttacks": 3,
+    "demiseActive": true,
+    "demiseStart": {
+      "date": {
+        "year": 2021,
+        "month": 9,
+        "day": 21
+      },
+      "time": {
+        "hour": 13,
+        "minute": 27,
+        "second": 53,
+        "nano": 801947000
+      }
+    },
+    "maxSuccessfulAttacks": 1,
+    "maxTeamJoins": 9999
+  },
+  "pastAttacks": [
+    {
+      "targetId": 137645662454939648,
+      "attackerId": 230421956657283082,
+      "time": {
+        "date": {
+          "year": 2021,
+          "month": 9,
+          "day": 21
+        },
+        "time": {
+          "hour": 13,
+          "minute": 27,
+          "second": 59,
+          "nano": 49512000
+        }
+      },
+      "successTime": {
+        "date": {
+          "year": 2021,
+          "month": 9,
+          "day": 21
+        },
+        "time": {
+          "hour": 13,
+          "minute": 28,
+          "second": 7,
+          "nano": 225226000
+        }
+      },
+      "channelId": 701715560395702366,
+      "guildId": 701715559993180210,
+      "tookLife": true
+    }
+  ],
+  "participants": {
+    "230421956657283082": {
+      "participantId": 230421956657283082,
+      "lastKnownNickname": "Sol",
+      "isHermitblr": false,
+      "lives": 3,
+      "attackCount": 1,
+      "killCount": 1,
+      "deflectCount": 0,
+      "hasClaimableLife": false,
+      "dailyDeflectCount": 0,
+      "dailyAttackCount": 0,
+      "kills": {
+        "137645662454939648": 1
+      },
+      "isDead": false,
+      "teams": [],
+      "timesAttacked": 0,
+      "timesDefended": 0
+    },
+    "137645662454939648": {
+      "participantId": 137645662454939648,
+      "lastKnownNickname": "S̷͐̆a̷͗͘ë̸́͋g̸͊̊ä̵́̂",
+      "isHermitblr": false,
+      "lives": 2,
+      "attackCount": 0,
+      "killCount": 0,
+      "deflectCount": 0,
+      "hasClaimableLife": false,
+      "dailyDeflectCount": 0,
+      "dailyAttackCount": 0,
+      "kills": {},
+      "isDead": false,
+      "teams": [],
+      "timesAttacked": 0,
+      "timesDefended": 0
+    }
+  },
+  "droppedParticipants": {},
+  "dailyStats": {
+    "attacks": 1,
+    "deflects": 0,
+    "livesLost": 1,
+    "deaths": 0,
+    "attacksPerPerson": {
+      "230421956657283082": 1
+    },
+    "successfulDeflectsPerPerson": {}
+  },
+  "teams": {},
+  "pastDeflects": [],
+  "nullifiedAttacks": [],
+  "nullifiedDeflects": [],
+  "helpText": {
+    "massheal": {
+      "name": "massheal",
+      "shortDescription": "**massheal** - Gives a life to multiple Demise participants.\n",
+      "longDescription": "Gives a life to multiple specified Demise participants. Can resurrect someone. The same person can be healed multiple times in one go. To use, @ mention every participant you want to target.\nDoes not support `@everyone` or `@team`. \nMod only.",
+      "usage": "/massheal \u003cmember..\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "harm": {
+      "name": "harm",
+      "shortDescription": "**harm** - Takes a life from a Demise participant.\n",
+      "longDescription": "Takes a life from a specified Demise participant. Can kill someone.\nMod only.",
+      "usage": "/harm \u003cmember\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings attack": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings attack",
+      "shortDescription": "**attack** - Toggles limited daily attacks.\n",
+      "longDescription": "Toggles a daily attack limit on or off. Attacks made before the attack limit is turned on are not counted for the sake of the limit. `true` to enable the limit, `false` to disable it. See also `settings dailyattacks` and `settings maxattacks`.\nMod only.",
+      "usage": "/settings attack \u003ctrue|false\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "ping": {
+      "name": "ping",
+      "shortDescription": "**ping** - Calculates the ping of this bot.\n",
+      "longDescription": "Calculates the ping of this bot.",
+      "usage": "/ping",
+      "hasSubCommand": false,
+      "category": "GENERAL"
+    },
+    "attackcheck": {
+      "name": "attackcheck",
+      "shortDescription": "**attackcheck** - Checks whether you can currently attack a specific target.\n",
+      "longDescription": "Checks whether you can currently attack a specific target. If you cannot attack this target, will tell you why.",
+      "usage": "/attackcheck \u003ctarget\u003e",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "demise": {
+      "name": "demise",
+      "shortDescription": "__**demise**__ - Controls the flow of Demise.\n",
+      "longDescription": "Starts or stops Demise. Must be used with a subcommand. \nMod only.",
+      "usage": "/demise \u003csubcommand\u003e",
+      "hasSubCommand": true,
+      "category": "MOD"
+    },
+    "forcejoin": {
+      "name": "forcejoin",
+      "shortDescription": "**forcejoin** - Makes someone join the game of Demise.\n",
+      "longDescription": "Lets a mod add a server member to the game of Demise, even when it is already ongoing. If a game is ongoing, and the member has participated in the same game, they will start out in the same situation as they left in, excluding daily attacks and/or deflects if a day has passed.\nMod only.",
+      "usage": "/forcejoin \u003cmember\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "rules": {
+      "name": "rules",
+      "shortDescription": "**rules** - Displays the rules of Demise.\n",
+      "longDescription": "Displays the rules of Demise.",
+      "usage": "/rules",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "team register": {
+      "topCommand": {
+        "name": "team",
+        "shortDescription": "__**team**__ - Handles team administration for Demise.\n",
+        "longDescription": "Contains all commands related to team creation, disbanding, assignment, and unassignment. Must be used with a subcommand.\nMod only.",
+        "usage": "/team \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "team register",
+      "shortDescription": "**register** - Registers a new team.\n",
+      "longDescription": "Registers a new team by @ mentioning the role. Does *not* create a new role, this should be done prior to registration.\nMod only.",
+      "usage": "/team register \u003cteam\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "teammates": {
+      "name": "teammates",
+      "shortDescription": "**teammates** - Calculates how many unique living teammates a specific participant has.",
+      "longDescription": "Calculates how many living teammates a specific participant has. Each teammate is counted only once, even if they have more than one team in common.",
+      "usage": "/teammates \u003ctarget\u003e",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "settings deflect": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings deflect",
+      "shortDescription": "**deflect** - Toggles whether players can deflect attacks.\n",
+      "longDescription": "Toggles whether players can deflect attacks. `true` enables deflects, `false` disables them. See also `settings dailydeflects` and `settings deflecttimer`.\nMod only.",
+      "usage": "/settings deflect \u003ctrue|false\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "team assign": {
+      "topCommand": {
+        "name": "team",
+        "shortDescription": "__**team**__ - Handles team administration for Demise.\n",
+        "longDescription": "Contains all commands related to team creation, disbanding, assignment, and unassignment. Must be used with a subcommand.\nMod only.",
+        "usage": "/team \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "team assign",
+      "shortDescription": "**assign** - Assigns a participant to a team.\n",
+      "longDescription": "Assigns a specific participant to a specific team. Both the participant and the team role must be @ mentioned for this command to work. The participant will automatically gain the team role.\nMod only.",
+      "usage": "/team assign \u003cparticipant\u003e \u003cteam\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "forceleave": {
+      "name": "forceleave",
+      "shortDescription": "**forceleave** - Makes someone leave the game of Demise.\n",
+      "longDescription": "Let\u0027s a mod kick a server member from the game of Demise. Information such as amount of lives and teams is retained should this decision be reverted.\nMod only.",
+      "usage": "/forceleave \u003cmember\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "credits": {
+      "name": "credits",
+      "shortDescription": "**credits** - Tells you who made this bot.\n",
+      "longDescription": "Tells you who made this bot.\n",
+      "usage": "/credits",
+      "hasSubCommand": false,
+      "category": "GENERAL"
+    },
+    "stats": {
+      "name": "stats",
+      "shortDescription": "**stats** - Displays the stats of a participant.\n",
+      "longDescription": "Displays the stats of a participant. If no participant is given, defaults to the user calling the command.",
+      "usage": "/stats [participant]",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "attack": {
+      "name": "attack",
+      "shortDescription": "**attack** - Places an attack on a specific target.\n",
+      "longDescription": "Places an attack on a specific target. Can only be used if both the attacker and the target are players, and the attacker has not hit the daily attack cap yet. Dead people can be attacked.\nUsage notes:\n`target` is the player to target with the attack.\n`attacker` is the person you are placing the attack for. If no attacker is specified, defaults to the user of the command.",
+      "usage": "/attack \u003ctarget\u003e [attacker]",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "leave": {
+      "name": "leave",
+      "shortDescription": "**leave** - Lets the user leave Demise.\n",
+      "longDescription": "Lets the user leave Demise. Can be used at any time.",
+      "usage": "/leave",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "dailies": {
+      "name": "dailies",
+      "shortDescription": "**dailies** - Displays the amount of attacks and/or deflects a player has left.\n",
+      "longDescription": "Displays the amount of attacks and/or deflects a player has left before hitting the daily caps. Also informs the player if no cap is in place.",
+      "usage": "/dailies",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "heal": {
+      "name": "heal",
+      "shortDescription": "**heal** - Gives a life to a Demise participant.\n",
+      "longDescription": "Gives a life to a specified Demise participant. Can resurrect someone.\nMod only.",
+      "usage": "/heal \u003cmember\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "join": {
+      "name": "join",
+      "shortDescription": "**join** - Lets the user join Demise.\n",
+      "longDescription": "Lets the user join Demise. Can only be used when Demise is not running. See also `forcejoin`.",
+      "usage": "/join",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "settings dailydeflects": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings dailydeflects",
+      "shortDescription": "**dailydeflects** - Changes the amount of deflects players have each day.\n",
+      "longDescription": "Changes the amount of deflects players have each day. Requires an integer larger than or equal to 0. See also `settings deflect` and `settings deflecttimer`.\nMod only.",
+      "usage": "/settings dailydeflects \u003cdeflects\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings modchannel": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings modchannel",
+      "shortDescription": "**modchannel** - Sets the current channel to be the mod channel for Demisebot.\n",
+      "longDescription": "Sets the current channel to be the mod channel for Demisebot. This is the channel Demisebot will use if it needs to notify mods of something happening.\nMod only.",
+      "usage": "",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "demise stop": {
+      "topCommand": {
+        "name": "demise",
+        "shortDescription": "__**demise**__ - Controls the flow of Demise.\n",
+        "longDescription": "Starts or stops Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/demise \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "demise stop",
+      "shortDescription": "**demise stop** - Stops Demise.\n",
+      "longDescription": "Stops Demise if it is not already stopped. \nMod only.",
+      "usage": "/demise stop",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings show": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings show",
+      "shortDescription": "**show** - Shows an overview of the current settings.\n",
+      "longDescription": "Shows an overview of the current settings.\nMod only.",
+      "usage": "/settings show",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "nullify attack": {
+      "topCommand": {
+        "name": "nullify",
+        "shortDescription": "__**nullify**__ - Nullifies an attack or deflect and its effects.\n",
+        "longDescription": "Nullifies an attack or deflect, as well as all associated effects. Must be used with a subcommand. \nMod only.",
+        "usage": "/nullify \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "nullify attack",
+      "shortDescription": "**attack** - Nullifies an attack and its effects.\n",
+      "longDescription": "Nullifies an attack and its effects. If the attack took a life, the life is given back. If an attack limit is in place, an attack will be given back. If the attack was deflected, the defender regains a daily deflect. All participants involved will get a DM that informs them. \nUsage notes: \nThis function only revokes the *last* attack that matches the given parameters. \n`attacker` is the person that launched the attack. \n`target` is the target of this attack. \nMod only.",
+      "usage": "/nullify attack \u003cattacker\u003e \u003ctarget\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "nullify deflect": {
+      "topCommand": {
+        "name": "nullify",
+        "shortDescription": "__**nullify**__ - Nullifies an attack or deflect and its effects.\n",
+        "longDescription": "Nullifies an attack or deflect, as well as all associated effects. Must be used with a subcommand. \nMod only.",
+        "usage": "/nullify \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "nullify deflect",
+      "shortDescription": "**deflect** - Nullifies a deflect and its effects.\n",
+      "longDescription": "Nullifies a deflect and its effects. The defender will regain a daily deflect if applicable, and the attack is set back into motion with the amount of time it had remaining when the deflect was posted. All participants involved will get a DM that informs them. \nUsage notes: \nThis function only revokes the *last* deflect that matches the given parameters. \n`attacker` is the person that launched the original attack. \n`defendee` is the target of this attack, and the person that was defended.\n`defender` is the person that posted the deflect. When left blank, the bot assumes it is the same as the defendee. \nMod only.",
+      "usage": "/nullify deflect \u003cattacker\u003e \u003cdefendee\u003e [defender]",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings": {
+      "name": "settings",
+      "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+      "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+      "usage": "/settings \u003csubcommand\u003e",
+      "hasSubCommand": true,
+      "category": "MOD"
+    },
+    "settings rules": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings rules",
+      "shortDescription": "**rules** - Changes the rules of Demise.\n",
+      "longDescription": "Changes the rules of Demise on a social level. Does *not* automatically change the settings. See also `rules`.\n Mod only.",
+      "usage": "/settings rules \u003crules\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "lives": {
+      "name": "lives",
+      "shortDescription": "**lives** - Displays the amount of lives you or someone else has.\n",
+      "longDescription": "Displays the amount of lives a specific player has. When no player is @mentioned as `target`, it defaults to the person calling the command.",
+      "usage": "/lives [target]",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "demise start": {
+      "topCommand": {
+        "name": "demise",
+        "shortDescription": "__**demise**__ - Controls the flow of Demise.\n",
+        "longDescription": "Starts or stops Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/demise \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "demise start",
+      "shortDescription": "**demise start** - Starts Demise.\n",
+      "longDescription": "Starts Demise if it is not already started. \nMod only.",
+      "usage": "/demise start",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings maxattacks": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings maxattacks",
+      "shortDescription": "**maxattacks** - Sets the maximal amount of successful attacks from one player on another player.\n",
+      "longDescription": "Sets the maximal amount of successful attacks one player can make on another player. Attacks on already dead players do not count towards this cap. See also `settings attack` and `settings dailyattacks`.\nMod only.",
+      "usage": "/settings maxattacks \u003cattacks\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "team": {
+      "name": "team",
+      "shortDescription": "__**team**__ - Handles team administration for Demise.\n",
+      "longDescription": "Contains all commands related to team creation, disbanding, assignment, and unassignment. Must be used with a subcommand.\nMod only.",
+      "usage": "/team \u003csubcommand\u003e",
+      "hasSubCommand": true,
+      "category": "MOD"
+    },
+    "teamlookup": {
+      "name": "teamlookup",
+      "shortDescription": "**teamlookup** - Gives a list of all members of a team.",
+      "longDescription": "Gives a list of all members of a team.",
+      "usage": "/teamlookup \u003cteam\u003e",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "nullify": {
+      "name": "nullify",
+      "shortDescription": "__**nullify**__ - Nullifies an attack or deflect and its effects.\n",
+      "longDescription": "Nullifies an attack or deflect, as well as all associated effects. Must be used with a subcommand. \nMod only.",
+      "usage": "/nullify \u003csubcommand\u003e",
+      "hasSubCommand": true,
+      "category": "MOD"
+    },
+    "target": {
+      "name": "target",
+      "shortDescription": "**target** - Supplies the user with a random target.\n",
+      "longDescription": "Supplies the user with a random target. Players with more lives left are more likely to be the target. Unless `friendlyfire` is set to `true`, teammates will not be the target.",
+      "usage": "/target [friendlyfire]",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "help": {
+      "name": "help",
+      "shortDescription": "**help** - Displays this message.\n",
+      "longDescription": "Displays the help message for the bot or for a specific command.",
+      "usage": "/help [command]",
+      "hasSubCommand": false,
+      "category": "GENERAL"
+    },
+    "leaderboard": {
+      "name": "leaderboard",
+      "shortDescription": "**leaderboard** - Shows the leaderboard of participants with the most successful attacks.",
+      "longDescription": "Shows the leaderboard of participants with the most successful attacks. In case two participants have the same number of kills, the person with the least amount of attacks overall is considered higher placed.",
+      "usage": "/leaderboard",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "settings maxteams": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings maxteams",
+      "shortDescription": "**maxteams** - Sets the maximal amount of teams a player can be in.\n",
+      "longDescription": "Sets the maximal amount of teams a player can be in. Deadquarters does not count as a team for the purpose of this cap. Needs to be at least 0.\nMod only.",
+      "usage": "/settings maxteams \u003cteams\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings lives": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings lives",
+      "shortDescription": "**lives** - Changes the maximum amount of lives players can have.\n",
+      "longDescription": "Changes the maximum amount of lives players can have. Only shifts the maximum amount, does not heal players to this new maximum. Before use, make sure the proper lives roles are available for the bot to grab. These roles should follow the `[number] lives` format, such as `2 lives`. The only exception are the `1 life` role and the `Deadquarters` role.\n Mod only.",
+      "usage": "/settings lives \u003clives\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings newschannel": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings newschannel",
+      "shortDescription": "**newschannel** - Sets the current channel to be the news channel for Demisebot.\n",
+      "longDescription": "Sets the current channel to be the news channel for Demisebot. This is the channel daily updates will be sent in, as well as death and/or revive messages.\nMod only.",
+      "usage": "/settings newschannel",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "team disband": {
+      "topCommand": {
+        "name": "team",
+        "shortDescription": "__**team**__ - Handles team administration for Demise.\n",
+        "longDescription": "Contains all commands related to team creation, disbanding, assignment, and unassignment. Must be used with a subcommand.\nMod only.",
+        "usage": "/team \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "team disband",
+      "shortDescription": "**disband** - Disbands a team.\n",
+      "longDescription": "Disbands a specific team and removes the role from all registered team members. Does *not* remove the role from the server.\nMod only.",
+      "usage": "/team disband \u003cteam\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "bug": {
+      "name": "bug",
+      "shortDescription": "**bug** - Sends a bugreport to the developer.\n",
+      "longDescription": "Sends a bugreport to the developer, along with your name so you can be contacted for further questions.",
+      "usage": "/bug \u003cbugreport\u003e",
+      "hasSubCommand": false,
+      "category": "GENERAL"
+    },
+    "settings dailyattacks": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings dailyattacks",
+      "shortDescription": "**dailyattacks** - Changes the amount of attacks players can make each day.\n",
+      "longDescription": "Changes the amount of attacks players have each day. Attacking dead players counts towards this cap. Requires an integer larger than 0. See also `settings attack` and `settings maxattacks`.\nMod only.",
+      "usage": "/settings dailyattacks \u003cattacks\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "deflect": {
+      "name": "deflect",
+      "shortDescription": "**deflect** - Deflects an attack.\n",
+      "longDescription": "Deflects an attack. Can only be used if deflects are turned on and if the user has deflects left that day. The only valid defendees are players the user shares at least one team with.\nUsage notes:\n`attacker` is the player that made the attack that is to be deflected.\n`defendee` is the teammate that the deflect is for. If no defendee is specified, defaults to the user of the command.",
+      "usage": "/deflect \u003cattacker\u003e [defendee]",
+      "hasSubCommand": false,
+      "category": "PLAYER"
+    },
+    "massharm": {
+      "name": "massharm",
+      "shortDescription": "**massharm** - Takes a life from multiple Demise participants.\n",
+      "longDescription": "Takes a life from multiple specified Demise participants. Can kill someone. The same person can be harmed multiple times in one go. To use, @ mention every participant you want to target.\nDoes not support `@everyone` or `@team`. \nMod only.",
+      "usage": "/massharm \u003cmember..\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings deflecttimer": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings deflecttimer",
+      "shortDescription": "**deflecttimer** - Changes the time players have to deflect.\n",
+      "longDescription": "Changes the time players have to deflect. Does not standardly update attacks in progress, but can do so if the `force` argument is set to \u0027true\u0027. Not setting this argument defaults it to \u0027false\u0027. The `deflecttime` argument needs input in the ISO-8601 duration format `PnDTnHnMn.nS`. Let Sol know if you need help with this. See also `settings dailydeflects` and `settings deflect`.\nMod only.",
+      "usage": "/settings deflecttimer \u003cdeflecttime\u003e [force]",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "team unassign": {
+      "topCommand": {
+        "name": "team",
+        "shortDescription": "__**team**__ - Handles team administration for Demise.\n",
+        "longDescription": "Contains all commands related to team creation, disbanding, assignment, and unassignment. Must be used with a subcommand.\nMod only.",
+        "usage": "/team \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "team unassign",
+      "shortDescription": "**unassign** - Unassigns a participant from a team.\n",
+      "longDescription": "Removes a specific participant from a specific team. Both the participant and the team role must be @ mentioned for this command to work. The participant will automatically lose the team role.\nMod only.",
+      "usage": "/team unassign \u003cparticipant\u003e \u003cteam\u003e",
+      "hasSubCommand": false,
+      "category": "MOD"
+    },
+    "settings devchannel": {
+      "topCommand": {
+        "name": "settings",
+        "shortDescription": "__**settings**__ - Adjusts the settings of the game of Demise.\n",
+        "longDescription": "Allows the alteration of most settings for Demise. Must be used with a subcommand. \nMod only.",
+        "usage": "/settings \u003csubcommand\u003e",
+        "hasSubCommand": true,
+        "category": "MOD"
+      },
+      "name": "settings devchannel",
+      "shortDescription": "**devchannel** - Sets the current channel to be the dev channel for Demisebot.\n",
+      "longDescription": "Sets the current channel to be the dev channel for Demisebot. This is where bugreports are sent to. As such, Sol kindly requests the mods not to use this command without prior conversation.\nMod only.",
+      "usage": "/settings devchannel",
+      "hasSubCommand": false,
+      "category": "MOD"
+    }
+  }
+}
