@@ -1,6 +1,7 @@
 import lombok.Data;
-
+import lombok.EqualsAndHashCode;
 @Data
+@EqualsAndHashCode(callSuper = false)
 public class SubCommandHelp extends CommandHelp {
 
     private CommandHelp topCommand;

@@ -1,6 +1,6 @@
 import lombok.Data;
 import net.dv8tion.jda.api.entities.Role;
-import net.dv8tion.jda.api.entities.TextChannel;
+import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -13,14 +13,16 @@ public class DemiseSettings {
     private Duration deflectTime;
     private transient List<Role> adminRoles;
     private int lives;
-    private transient TextChannel devChannel;
+    private transient MessageChannel devChannel;
     private Long devChannelId;
-    private transient TextChannel modChannel;
+    private transient MessageChannel modChannel;
     private Long modChannelId;
-    private transient TextChannel newsChannel;
+    private transient MessageChannel newsChannel;
     private Long newsChannelId;
-    private transient TextChannel hewwoChannel;
+    private transient MessageChannel hewwoChannel;
     private Long hewwoChannelId;
+    private transient MessageChannel rulesChannel;
+    private Long rulesChannelId;
     private String rules;
     private boolean deflect;
     private boolean attack;
@@ -47,6 +49,8 @@ public class DemiseSettings {
         this.newsChannelId = null;
         this.hewwoChannel = null;
         this.hewwoChannelId = null;
+        this.rulesChannel = null;
+        this.rulesChannelId = null;
         this.rules = "No rules here. Hey, mods? Maybe add some rules...";
         this.deflect = true;
         this.dailyDeflects = 3;
@@ -71,12 +75,13 @@ public class DemiseSettings {
                 "\nDaily limit of attacks on one person: " + dailyKills +
                 "\nMaximum amount of successful attacks on one person: " + maxSuccessfulAttacks +
                 "\nMaximum amount of teams per person: " + maxTeamJoins +
+                "\nRules Channel: " + (rulesChannel == null ? "None set" : rulesChannel.getAsMention()) +
                 "\nRules: " + rules +
                 "\nAdmin roles: " + adminRoles.toString() +
-                "\nDev Channel: "+ (devChannel == null ? "None set" : devChannel.getName()) +
-                "\nMod Channel: " + (modChannel == null ? "None set" : modChannel.getName()) +
-                "\nNews Channel: " + (newsChannel == null ? "None set" : newsChannel.getName()) +
-                "\nHewwo Channel: " + (hewwoChannel == null ? "None set" : hewwoChannel.getName());
+                "\nDev Channel: "+ (devChannel == null ? "None set" : devChannel.getAsMention()) +
+                "\nMod Channel: " + (modChannel == null ? "None set" : modChannel.getAsMention()) +
+                "\nNews Channel: " + (newsChannel == null ? "None set" : newsChannel.getAsMention()) +
+                "\nHewwo Channel: " + (hewwoChannel == null ? "None set" : hewwoChannel.getAsMention());
     }
 
     boolean hasNoAdminPermission(List<Role> roles) {
@@ -88,24 +93,29 @@ public class DemiseSettings {
         return true;
     }
 
-    void setDevChannel(TextChannel channel) {
+    void setDevChannel(MessageChannel channel) {
         this.devChannel = channel;
         this.devChannelId = channel.getIdLong();
     }
 
-    void setModChannel(TextChannel channel) {
+    void setModChannel(MessageChannel channel) {
         this.modChannel = channel;
         this.modChannelId = channel.getIdLong();
     }
 
-    void setNewsChannel(TextChannel channel) {
+    void setNewsChannel(MessageChannel channel) {
         this.newsChannel = channel;
         this.newsChannelId = channel.getIdLong();
     }
 
-    void setHewwoChannel(TextChannel channel) {
+    void setHewwoChannel(MessageChannel channel) {
         this.hewwoChannel = channel;
         this.hewwoChannelId = channel.getIdLong();
+    }
+
+    void setRulesChannel(MessageChannel channel) {
+        this.rulesChannel = channel;
+        this.rulesChannelId = channel.getIdLong();
     }
 
     void addAdminRole(Role role) {

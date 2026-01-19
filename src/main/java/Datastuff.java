@@ -18,13 +18,12 @@ import java.util.concurrent.ScheduledExecutorService;
 
 public class Datastuff {
 
-    public static final String WATCHER = "The Watchers";
-    public static final String LISTENER = "The Listeners";
-    public static final String INSIGHTFUL = "The Insightful";
+    public static final String HOST = "Event Hosts";
     public static final String CYBER = "CyberMaster";
-    public static final String HERMOD = "Hermitblr Mod";
-    static final Long HERMITBLR = 716425018325729300L;
+    public static final String DEMMOD = "Demise Mod";
+    static final Long DEMISESERVER = 1445922059904487519L;
     static final Long FPS = 701715559993180210L;
+    // static final Long DEMISESERVER = FPS;
     static final Long SPHOR = 240653903249539074L;
     static final Long LUCKY = 669724660169965616L;
     static final Long SOL = 230421956657283082L;
@@ -32,12 +31,20 @@ public class Datastuff {
     static final Long SAEGA = 137645662454939648L;
     static final Long JON = 301376293608488971L;
     static final Long BOT = 862323309769392159L;
+    static final Long BELLZ = 507629275961229314L;
+    static final Long CON = 494338119869399042L;
     static final String RICK = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-    // Filename
+    static final String CROWN = "The Crown";
+    static final String BLUE = "BlueCrew™️";
+    static final Long LUKE = 891441679301742622L;
+    static final Long DAWN = 173650061488685057L;
+
+        // Filename
     private static final String CONFIGFILE = "data.json";
     transient static ScheduledExecutorService SCHEDULER = Executors.newScheduledThreadPool(1);
     private static Datastuff instance;
     final Random random = new Random();
+    
     // Put data here
     ArrayList<Attack> attacks;
     DemiseSettings settings;
@@ -55,6 +62,8 @@ public class Datastuff {
     ArrayList<Deflect> nullifiedDeflects;
     HashMap<String, CommandHelp> helpText;
     ArrayList<String> states;
+    int fridgechecks;
+    ArrayList<String> fridgeContents;
 
     // Set default values in the constructor
     private Datastuff() {

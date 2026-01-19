@@ -17,6 +17,9 @@ public class HelpText {
     private static final String CREDITS = "**credits** - Tells you who made this bot.\n";
     private static final String CREDITS_SPEC = "Tells you who made this bot.\n";
     private static final String CREDITS_USE = "/credits";
+    private static final String FEATURE = "**feature** - Sends a feature request to the developer.\n";
+    private static final String FEATURE_SPEC = "Sends a feature request to the developer, along with your name so you can be contacted for further questions.";
+    private static final String FEATURE_USE = "/feature <feature>";
     private static final String HELP = "**help** - Displays this message.\n";
     private static final String HELP_SPEC = "Displays the help message for the bot or for a specific command.";
     private static final String HELP_USE = "/help [command]";
@@ -25,6 +28,9 @@ public class HelpText {
     private static final String PING_USE = "/ping";
 
     //Participant commands
+    private static final String ALLOPENATTACKS = "**allopenattacks** - Displays all ongoing attacks the participants of Demise need to deal with.\n";
+    private static final String ALLOPENATTACKS_SPEC = "Displays a list of all ongoing attacks.";
+    private static final String ALLOPENATTACKS_USE = "/allopenattacks";
     private static final String ATTACK = "**attack** - Places an attack on a specific target.\n";
     private static final String ATTACK_SPEC = "Places an attack on a specific target. Can only be used if both the " +
             "attacker and the target are players, and the attacker has not hit the daily attack cap yet. Dead people " +
@@ -80,10 +86,34 @@ public class HelpText {
     private static final String LEAVE = "**leave** - Lets the user leave Demise.\n";
     private static final String LEAVE_SPEC = "Lets the user leave Demise. Can be used at any time.";
     private static final String LEAVE_USE = "/leave";
+    private static final String LISTSTATES = "**liststates** - Displays all possible states.\n";
+    private static final String LISTSTATES_SPEC = "Displays a list of all possible states including a state number for easy editing.";
+    private static final String LISTSTATES_USE = "/liststates";
     private static final String LIVES = "**lives** - Displays the amount of lives you or someone else has.\n";
     private static final String LIVES_SPEC = "Displays the amount of lives a specific player has. When no player is " +
             "@mentioned as `target`, it defaults to the person calling the command.";
     private static final String LIVES_USE = "/lives [target]";
+    private static final String MASSATTACK = "**massattack** - Places attacks on multiple targets at once.\n";
+    private static final String MASSATTACK_SPEC = "Places attacks on multiple targets at once. Can only be used if both the " +
+            "attacker and the target are players, and the attacker has not hit the daily attack cap yet. Dead people " +
+            "can be attacked. If a target cannot be attacked, other targets may still be.\n" +
+            "Usage notes:\n" +
+            "`targets` is the players to target with the attack. @ each of them seperately. Does not support `@everyone` or `@team`";
+    private static final String MASSATTACK_USE = "/massattack <targets>";
+    private static final String MASSDEFLECT = "**massdeflect** - Deflects attacks from multiple attackers at once.\n";
+    private static final String MASSDEFLECT_SPEC = "Deflects attacks from multiple attackers at once. Can only be used if both the " +
+            "attacker and the deflecter are players, and the deflecter has not hit the daily attack cap yet. Dead people " +
+            "can't be deflect. If an attacker cannot be deflected, other attackers may still be.\n" +
+            "Usage notes:\n" +
+            "`attackers` is the players to deflect against. @ each of them seperately. Does not support `@everyone` or `@team`";
+    private static final String MASSDEFLECT_USE = "/massdeflect <attackers>";
+    private static final String MYATTACKS = "**myattacks** - Displays the ongoing attacks you or someone else caused.\n";
+    private static final String MYATTACKS_SPEC = "Displays the ongoing attacks coming from a specific player. When no player is " +
+            "@mentioned as `target`, it defaults to the person calling the command.";
+    private static final String MYATTACKS_USE = "/myattacks [target]";
+    private static final String NEXTATTACKS = "**nextattacks** - Displays the next ten people that will lose a life.\n";
+    private static final String NEXTATTACKS_SPEC = "Displays the next ten people that will lose a life. May show less than ten people in the unlikely scenario there's less than ten people with attacks on them.";
+    private static final String NEXTATTACKS_USE = "/nextattacks";
     private static final String OPENATTACKS = "**openattacks** - Displays the ongoing attacks you or someone else has to deal with.\n";
     private static final String OPENATTACKS_SPEC = "Displays the ongoing attacks against a specific player. When no player is " +
             "@mentioned as `target`, it defaults to the person calling the command.";
@@ -95,6 +125,9 @@ public class HelpText {
     private static final String STATS_SPEC = "Displays the stats of a participant. If no participant is given, " +
             "defaults to the user calling the command.";
     private static final String STATS_USE = "/stats [participant]";
+    private static final String STATE = "**state** - Displays the state of a participant.\n";
+    private static final String STATE_SPEC = "Displays the state of a participant.";
+    private static final String STATE_USE = "/state";
     private static final String TARGET = "**target** - Supplies the user with a random target.\n";
     private static final String TARGET_SPEC = "Supplies the user with a random target. Players with more lives left " +
             "are more likely to be the target. Unless `friendlyfire` is set to `true`, teammates will not be the " +
@@ -112,6 +145,10 @@ public class HelpText {
     private static final String TEAMMATES_SPEC = "Calculates how many living teammates a specific participant has. " +
             "Each teammate is counted only once, even if they have more than one team in common.";
     private static final String TEAMMATES_USE = "/teammates <target>";
+    private static final String TEAMTARGET = "**teamtarget** - Supplies the user with a random target from a specific team.\n";
+    private static final String TEAMTARGET_SPEC = "Supplies the user with a random target from a specific team. Players with more lives left " +
+            "are more likely to be the target. Multiple targets can be requested by setting the `amount` parameter.";
+    private static final String TEAMTARGET_USE = "/target <team> [amount]";
 
     //Mod commands
     private static final String DEMISE = "__**demise**__ - Controls the flow of Demise.\n";
@@ -227,6 +264,11 @@ public class HelpText {
             "Demisebot. This is the channel Demisebot will use to say hewwo." +
             ".\nMod only.";
     private static final String SETTINGS_HEWWO_USE = "/settings hewwo";
+    private static final String SETTINGS_RULESCHANNEL = "**ruleschannel** - Sets the current channel to be the channel that has the rules.\n";
+    private static final String SETTINGS_RULESCHANNEL_SPEC = "Sets the current channel to be the channel that has the rules for " +
+            "Demise. This is the channel Demisebot will point to when asked about the rules." +
+            ".\nMod only.";
+    private static final String SETTINGS_RULESCHANNEL_USE = "/settings ruleschannel";
     private static final String SETTINGS_LIVES = "**lives** - Changes the maximum amount of lives players can have.\n";
     private static final String SETTINGS_LIVES_SPEC = "Changes the maximum amount of lives players can have. Only " +
             "shifts the maximum amount, does not heal players to this new maximum. Before use, make sure the proper " +
@@ -263,6 +305,15 @@ public class HelpText {
     private static final String SETTINGS_SHOW = "**show** - Shows an overview of the current settings.\n";
     private static final String SETTINGS_SHOW_SPEC = "Shows an overview of the current settings.\nMod only.";
     private static final String SETTINGS_SHOW_USE = "/settings show";
+    private static final String STATEADD = "**stateadd** - Adds a new state to the list of states.\n";
+    private static final String STATEADD_SPEC = "Adds a new state to the list of states.\nMod only.";
+    private static final String STATEADD_USE = "/stateadd <state>";
+    private static final String STATEEDIT = "**stateedit** - Edits a state.";
+    private static final String STATEEDIT_SPEC = "Edits a state, using the number of that state. State numbers can be found using /liststates.\nMod only.";
+    private static final String STATEEDIT_USE = "/stateedit <statenumber> <state>";
+    private static final String STATEREMOVE = "**stateremove** - Removes a state from the list.\n";
+    private static final String STATEREMOVE_SPEC = "Remove a state from the list, using the number of that state. State numbers can be found using /liststates.\nMod only.";
+    private static final String STATEREMOVE_USE = "/stateremove <statenumber>";
     private static final String TEAM = "__**team**__ - Handles team administration for Demise.\n";
     private static final String TEAM_SPEC = "Contains all commands related to team creation, disbanding, assignment, " +
             "and unassignment. Must be used with a subcommand.\nMod only.";
@@ -302,11 +353,15 @@ public class HelpText {
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("credits", CREDITS, CREDITS_SPEC, CREDITS_USE, false, CommandCategory.GENERAL);
         helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("feature", FEATURE, FEATURE_SPEC, FEATURE_USE, false, CommandCategory.GENERAL);
+        helpText.put(ch.getName(), ch);
         ch = new CommandHelp("help", HELP, HELP_SPEC, HELP_USE, false, CommandCategory.GENERAL);
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("ping", PING, PING_SPEC, PING_USE, false, CommandCategory.GENERAL);
         helpText.put(ch.getName(), ch);
         //Player commands
+        ch = new CommandHelp("allopenattacks", ALLOPENATTACKS, ALLOPENATTACKS_SPEC, ALLOPENATTACKS_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
         ch = new CommandHelp("attack", ATTACK, ATTACK_SPEC, ATTACK_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("attackcheck", ATTACKCHECK, ATTACKCHECK_SPEC, ATTACKCHECK_USE, false,
@@ -328,13 +383,25 @@ public class HelpText {
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("leave", LEAVE, LEAVE_SPEC, LEAVE_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("liststates", LISTSTATES, LISTSTATES_SPEC, LISTSTATES_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
         ch = new CommandHelp("lives", LIVES, LIVES_SPEC, LIVES_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("massattack", MASSATTACK, MASSATTACK_SPEC, MASSATTACK_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("massdeflect", MASSDEFLECT, MASSDEFLECT_SPEC, MASSDEFLECT_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("myattacks", MYATTACKS, MYATTACKS_SPEC, MYATTACKS_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("nextattacks", NEXTATTACKS, NEXTATTACKS_SPEC, NEXTATTACKS_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("openattacks", OPENATTACKS, OPENATTACKS_SPEC, OPENATTACKS_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("rules", RULES, RULES_SPEC, RULES_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("stats", STATS, STATS_SPEC, STATS_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("state", STATE, STATE_SPEC, STATE_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("target", TARGET, TARGET_SPEC, TARGET_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
@@ -343,6 +410,8 @@ public class HelpText {
         ch = new CommandHelp("teamlookup", TEAMLOOKUP, TEAMLOOKUP_SPEC, TEAMLOOKUP_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
         ch = new CommandHelp("teammates", TEAMMATES, TEAMMATES_SPEC, TEAMMATES_USE, false, CommandCategory.PLAYER);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("teamtarget", TEAMTARGET, TEAMTARGET_SPEC, TEAMTARGET_USE, false, CommandCategory.PLAYER);
         helpText.put(ch.getName(), ch);
         //Mod commands
         ch = new CommandHelp("demise", DEMISE, DEMISE_SPEC, DEMISE_USE, true, CommandCategory.MOD);
@@ -411,8 +480,16 @@ public class HelpText {
         helpText.put(sch.getName(), sch);
         sch = new SubCommandHelp("settings rules", SETTINGS_RULES, SETTINGS_RULES_SPEC, SETTINGS_RULES_USE, ch);
         helpText.put(sch.getName(), sch);
+        sch = new SubCommandHelp("settings ruleschannel", SETTINGS_RULESCHANNEL, SETTINGS_RULESCHANNEL_SPEC, SETTINGS_RULESCHANNEL_USE, ch);
+        helpText.put(sch.getName(), sch);
         sch = new SubCommandHelp("settings show", SETTINGS_SHOW, SETTINGS_SHOW_SPEC, SETTINGS_SHOW_USE, ch);
         helpText.put(sch.getName(), sch);
+        ch = new CommandHelp("stateadd", STATEADD, STATEADD_SPEC, STATEADD_USE, false, CommandCategory.MOD);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("stateedit", STATEEDIT, STATEEDIT_SPEC, STATEEDIT_USE, false, CommandCategory.MOD);
+        helpText.put(ch.getName(), ch);
+        ch = new CommandHelp("stateremove", STATEREMOVE, STATEREMOVE_SPEC, STATEREMOVE_USE, false, CommandCategory.MOD);
+        helpText.put(ch.getName(), ch);
         ch = new CommandHelp("team", TEAM, TEAM_SPEC, TEAM_USE, true, CommandCategory.MOD);
         helpText.put(ch.getName(), ch);
         sch = new SubCommandHelp("team assign", TEAM_ASSIGN, TEAM_ASSIGN_SPEC, TEAM_ASSIGN_USE,

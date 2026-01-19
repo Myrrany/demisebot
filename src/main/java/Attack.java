@@ -1,9 +1,10 @@
 import lombok.Data;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.entities.MessageChannel;
+import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.concurrent.ScheduledFuture;
@@ -26,6 +27,7 @@ class Attack {
     private transient Guild guild;
     private Long guildId;
     private boolean tookLife;
+    private Duration deflectTimerAtAttackTime;
 
     Attack(@NotNull Member target, @NotNull Member attacker, @NotNull MessageChannel channel, @NotNull Guild guild) {
         this.target = target;
@@ -58,8 +60,8 @@ class Attack {
             }
         };
 
-        long delay = Datastuff.getInstance().settings.getDeflectTime().toMillis();
-        attackHandle = Datastuff.SCHEDULER.schedule(task, delay, TimeUnit.MILLISECONDS);
+        deflectTimerAtAttackTime = Datastuff.getInstance().settings.getDeflectTime();
+        attackHandle = Datastuff.SCHEDULER.schedule(task, deflectTimerAtAttackTime.toMillis(), TimeUnit.MILLISECONDS);
     }
 
 
@@ -108,13 +110,13 @@ class Attack {
         att.addSuccessfulAttack(targetId);
         att.increaseKillCount();
         if (!alreadyDead) {
-            channel.sendMessage((dropped ? p.getLastKnownNickname() :
+            Datastuff.getInstance().settings.getNewsChannel().sendMessage((dropped ? p.getLastKnownNickname() :
                     target.getAsMention()) + " did not deflect " + attacker.getEffectiveName() +
                     "'s attack in time, and lost a life! They're now on " + p.getLives() + (p.getLives() == 1 ? " life." : " lives.")).queue();
             attack.setTookLife(true);
             Datastuff.getInstance().dailyStats.increaseLivesLost();
         } else {
-            channel.sendMessage(target.getAsMention() + " died between the start and end of " + attacker.getEffectiveName() + "'s " +
+            Datastuff.getInstance().settings.getNewsChannel().sendMessage(target.getAsMention() + " died between the start and end of " + attacker.getEffectiveName() + "'s " +
                     "attack, so their corpse is getting stabbed some more.").queue();
         }
         Datastuff.getInstance().toFile();

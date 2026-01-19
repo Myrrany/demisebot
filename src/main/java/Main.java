@@ -2,9 +2,12 @@ import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.*;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
+import net.dv8tion.jda.api.entities.channel.concrete.PrivateChannel;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
 import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateNicknameEvent;
-import net.dv8tion.jda.api.events.interaction.SlashCommandEvent;
+import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.role.update.RoleUpdateNameEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.commands.Command;
@@ -12,9 +15,11 @@ import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
 import net.dv8tion.jda.api.interactions.commands.build.SubcommandData;
 import net.dv8tion.jda.api.requests.GatewayIntent;
+import net.dv8tion.jda.api.utils.FileUpload;
 import net.dv8tion.jda.api.utils.MemberCachePolicy;
 import net.dv8tion.jda.api.utils.cache.CacheFlag;
-import org.jetbrains.annotations.NotNull;
+
+import org.apache.commons.collections4.Bag;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartUtils;
 import org.jfree.chart.JFreeChart;
@@ -24,7 +29,8 @@ import org.jfree.data.time.Day;
 import org.jfree.data.time.TimeSeries;
 import org.jfree.data.time.TimeSeriesCollection;
 
-import javax.annotation.Nonnull;
+import lombok.NonNull;
+
 import javax.management.relation.RoleNotFoundException;
 import javax.security.auth.login.LoginException;
 import java.awt.*;
@@ -59,14 +65,14 @@ public class Main extends ListenerAdapter {
         builder.setActivity(Activity.playing("Demise"));
         builder.setMemberCachePolicy(MemberCachePolicy.ALL);
         builder.addEventListeners(new Main());
-        builder.disableCache(CacheFlag.VOICE_STATE, CacheFlag.EMOTE);
+        builder.disableCache(CacheFlag.VOICE_STATE, CacheFlag.EMOJI, CacheFlag.STICKER, CacheFlag.SCHEDULED_EVENTS);
         JDA jda = builder.build();
         jda.awaitReady();
 
 //        for (Command command : jda.retrieveCommands().complete()) {
 //            command.delete().queue();
 //        }
-        Guild hermitblr = jda.getGuildById(Datastuff.HERMITBLR);
+        Guild hermitblr = jda.getGuildById(Datastuff.DEMISESERVER);
         Guild fps = jda.getGuildById(Datastuff.FPS);
         Datastuff.getInstance().fps = fps;
         Datastuff.getInstance().hermitblr = hermitblr;
@@ -83,8 +89,6 @@ public class Main extends ListenerAdapter {
         if (fps != null) {
             guilds.add(fps);
             fps.upsertCommand("purge", "Purge all participants, both old and new, teams, and attacks.").queue();
-            fps.upsertCommand("stateadd", "Add a state to the list of states.")
-                    .addOption(OptionType.STRING, "state", "The state to add.", true).queue();
             fpsSys = fps.getSystemChannel();
             if (fpsSys != null) {
                 fpsSys.sendMessage("HEWWO [redacted] TIME TO DIE").queue();
@@ -162,6 +166,8 @@ public class Main extends ListenerAdapter {
                             "news channel."))
                     .addSubcommands(new SubcommandData("hewwo", "Set the channel this command is sent to as " +
                             "channel for the bootup hewwo."))
+                    .addSubcommands(new SubcommandData("ruleschannel", "Set the channel this command is sent to as " +
+                            "the channel the rules are in."))
                     .addSubcommands(new SubcommandData("deflect", "Toggle the ability to deflect attacks")
                             .addOption(OptionType.BOOLEAN, "toggle", "'True' if deflect should be on, 'False' if off"
                                     , true))
@@ -186,6 +192,12 @@ public class Main extends ListenerAdapter {
                     .addOption(OptionType.USER, "target", "The person to take a life from", true).queue();
             guild.upsertCommand("heal", "Give a life to a Demise participant. Mod only.")
                     .addOption(OptionType.USER, "target", "The person to give a life to", true).queue();
+            guild.upsertCommand("massattack", "Attack multiple participants at once.")
+                    .addOption(OptionType.STRING, "targets",
+                            "The people to attack. @ all of them separately.", true).queue();
+            guild.upsertCommand("massdeflect", "Deflect multiple attacks at once.")
+                    .addOption(OptionType.STRING, "attackers",
+                            "The attackers to deflect. @ all of them separately.", true).queue();
             guild.upsertCommand("massheal", "Give lives to multiple participants at once. Mod only.")
                     .addOption(OptionType.STRING, "targets",
                             "The people to give a life to. @ all of them separately.", true).queue();
@@ -217,6 +229,10 @@ public class Main extends ListenerAdapter {
                             "teammate. Default is 'false'")
                     .addOption(OptionType.BOOLEAN, "teamless", "When this is set to 'true', you will only get a teamless person. Default is 'false'")
                     .addOption(OptionType.BOOLEAN, "onlyfriendlyfire", "When this is set to 'true', you will only get a teammate. Default is 'false'")
+                    .addOption(OptionType.BOOLEAN, "onlyvalidnow", "Whenset to 'true', you will only get targets you aren't already attacking. Default is 'false'")
+                    .addOption(OptionType.INTEGER, "amount", "The amount of targets to pull up. Default is 1.").queue();
+            guild.upsertCommand("teamtarget", "Pulls up a random target from a specific team for you.")
+                    .addOption(OptionType.ROLE, "team", "The role associated with the team", true)
                     .addOption(OptionType.INTEGER, "amount", "The amount of targets to pull up. Default is 1.").queue();
             guild.upsertCommand("nullify", "Allows the nullification of the last attack/deflect that fits the given " +
                             "parameters. Mod only.")
@@ -248,8 +264,23 @@ public class Main extends ListenerAdapter {
             guild.upsertCommand("gaymeter", "Calculates how gay a user is.")
                     .addOption(OptionType.USER, "target", "The user you want to target. If not given, defaults to you.").queue();
             guild.upsertCommand("openattacks", "Displays a list of all ongoing attacks against a participant.")
-                    .addOption(OptionType.USER, "target", "The participant you want to check. Defaults to the user if left blank.").queue();
+                    .addOption(OptionType.MENTIONABLE, "target", "The participant or team you want to check. Defaults to the user if left blank.").queue();
+            guild.upsertCommand("fridgecheck", "Check Luke's fridge.").queue();
+            guild.upsertCommand("myattacks", "Displays a list of all a participant's ongoing attacks.")
+                    .addOption(OptionType.MENTIONABLE, "target", "The participant or team you want to check. Defaults to the user if left blank.").queue();
+            guild.upsertCommand("allopenattacks", "Displays a list of all ongoing attacks.").queue();
+            guild.upsertCommand("nextattacks", "Displays a list of the next ten people to lose a life.").queue();
             guild.upsertCommand("state", "Retrieves a state for a participant.").queue();
+            guild.upsertCommand("stateadd", "Add a state to the list of states.")
+                    .addOption(OptionType.STRING, "state", "The state to add.", true).queue();
+            guild.upsertCommand("fridgestuff", "Add something to the contents of Luke's fridge.")
+                    .addOption(OptionType.STRING, "content", "The content to add", true).queue();
+            guild.upsertCommand("stateedit", "Edit a state.")
+                    .addOption(OptionType.INTEGER, "statenumber", "The number of the state to edit.", true)
+                    .addOption(OptionType.STRING, "state", "The new text for the state.", true).queue();
+            guild.upsertCommand("stateremove", "Remove a state.")
+                    .addOption(OptionType.INTEGER, "statenumber", "The number of the state to remove.", true).queue();
+            guild.upsertCommand("liststates", "List all possible states.").queue();
             for (Command command : guild.retrieveCommands().complete()) {
                 Datastuff.getInstance().guildCommands.put(command.getIdLong(), command);
             }
@@ -258,6 +289,9 @@ public class Main extends ListenerAdapter {
                         "anonymous.")
                 .addOption(OptionType.STRING, "bugreport", "Any and all information about the bug, such as " +
                         "how you encountered it, what it looks like, etc.", true).queue();
+        jda.upsertCommand("feature", "For when you want to request a new feature for the bot. This is NOT " +
+                        "anonymous.")
+                .addOption(OptionType.STRING, "feature", "A description of the feature you'd like to see. Detailed feature requests make devs happy!", true).queue();
         jda.upsertCommand("credits", "Tells you who made this bot.").queue();
         jda.upsertCommand("help", "Sends a help message to your DM's.")
                 .addOption(OptionType.STRING, "command", "To specify the command you want help with.").queue();
@@ -266,17 +300,15 @@ public class Main extends ListenerAdapter {
         if (Datastuff.getInstance().settings == null && fps != null) {
             Role admin = fps.getRolesByName(Datastuff.CYBER, false).get(0);
             Datastuff.getInstance().settings = new DemiseSettings(Duration.parse("PT2H"), admin);
-            Datastuff.getInstance().settings.addAdminRole(fps.getRolesByName(Datastuff.HERMOD, false).get(0));
+            Datastuff.getInstance().settings.addAdminRole(fps.getRolesByName(Datastuff.DEMMOD, false).get(0));
             addHermitblrAdmins(hermitblr);
         } else if (fps != null) {
             Datastuff.getInstance().settings.addAdminRole(fps.getRolesByName(Datastuff.CYBER, false).get(0));
-            Datastuff.getInstance().settings.addAdminRole(fps.getRolesByName(Datastuff.HERMOD, false).get(0));
+            Datastuff.getInstance().settings.addAdminRole(fps.getRolesByName(Datastuff.DEMMOD, false).get(0));
             addHermitblrAdmins(hermitblr);
         } else if (Datastuff.getInstance().settings == null) {
-            Role admin = hermitblr.getRolesByName(Datastuff.WATCHER, false).get(0);
+            Role admin = hermitblr.getRolesByName(Datastuff.HOST, false).get(0);
             Datastuff.getInstance().settings = new DemiseSettings(Duration.parse("PT2H"), admin);
-            Datastuff.getInstance().settings.addAdminRole(hermitblr.getRolesByName(Datastuff.LISTENER, false).get(0));
-            Datastuff.getInstance().settings.addAdminRole(hermitblr.getRolesByName(Datastuff.INSIGHTFUL, false).get(0));
         }
 
         if (Datastuff.getInstance().settings.getModChannelId() != null) {
@@ -333,7 +365,19 @@ public class Main extends ListenerAdapter {
                 hermitblrSys.sendMessage("Warning! No news channel set! Please set one by using `/settings newschannel`.").queue();
             }
         }
-
+        if (Datastuff.getInstance().settings.getRulesChannelId() != null) {
+            TextChannel dev = jda.getTextChannelById(Datastuff.getInstance().settings.getRulesChannelId());
+            if (dev != null) {
+                Datastuff.getInstance().settings.setRulesChannel(dev);
+            }
+        } else {
+            if (fpsSys != null) {
+                fpsSys.sendMessage("Warning! No rules channel set! Please set one by using `/settings ruleschannel`.").queue();
+            }
+            if (hermitblrSys != null) {
+                hermitblrSys.sendMessage("Warning! No rules channel set! Please set one by using `/settings ruleschannel`.").queue();
+            }
+        }
         if (Datastuff.getInstance().dailyStats == null) {
             Datastuff.getInstance().dailyStats = new DailyStats();
         }
@@ -345,6 +389,9 @@ public class Main extends ListenerAdapter {
         }
         if (Datastuff.getInstance().states == null) {
             Datastuff.getInstance().states = new ArrayList<>();
+        }
+        if (Datastuff.getInstance().fridgeContents == null) {
+            Datastuff.getInstance().fridgeContents = new ArrayList<>();
         }
         boolean update = true;
         if (hermitblr != null) {
@@ -362,7 +409,7 @@ public class Main extends ListenerAdapter {
         for (int i = 0; i < Datastuff.getInstance().attacks.size(); i++) {
             Attack a = Datastuff.getInstance().attacks.get(i);
             long diff =
-                    LocalDateTime.now(ZoneOffset.UTC).until(a.getTime().plus(Datastuff.getInstance().settings.getDeflectTime()),
+                    LocalDateTime.now(ZoneOffset.UTC).until(a.getTime().plus(a.getDeflectTimerAtAttackTime()),
                             MILLIS);
             a.setGuild(jda.getGuildById(a.getGuildId()));
             a.setAttacker(a.getGuild().getMemberById(a.getAttackerId()));
@@ -443,9 +490,7 @@ public class Main extends ListenerAdapter {
 
     private static void addHermitblrAdmins(Guild hermitblr) {
         if (hermitblr != null) {
-            Datastuff.getInstance().settings.addAdminRole(hermitblr.getRolesByName(Datastuff.WATCHER, false).get(0));
-            Datastuff.getInstance().settings.addAdminRole(hermitblr.getRolesByName(Datastuff.LISTENER, false).get(0));
-            Datastuff.getInstance().settings.addAdminRole(hermitblr.getRolesByName(Datastuff.INSIGHTFUL, false).get(0));
+            Datastuff.getInstance().settings.addAdminRole(hermitblr.getRolesByName(Datastuff.HOST, false).get(0));
         }
     }
 
@@ -459,7 +504,7 @@ public class Main extends ListenerAdapter {
             }
             Datastuff.getInstance().roles.add(Datastuff.getInstance().fps.getRolesByName(role, false).get(0));
         }
-        Datastuff.getInstance().roles.add(Datastuff.getInstance().fps.getRolesByName("Participating in Demise 4",
+        Datastuff.getInstance().roles.add(Datastuff.getInstance().fps.getRolesByName("The Brave",
                 true).get(0));
         Datastuff.getInstance().toFile();
     }
@@ -486,9 +531,9 @@ public class Main extends ListenerAdapter {
             Datastuff.getInstance().roles.add(temp);
         }
         try {
-            temp = Datastuff.getInstance().hermitblr.getRolesByName("Participating in Demise 4", true).get(0);
+            temp = Datastuff.getInstance().hermitblr.getRolesByName("The Brave", true).get(0);
         } catch (IndexOutOfBoundsException e) {
-            throw new RoleNotFoundException("Could not find role 'Participating in Demise 4'. Did it get removed or renamed?");
+            throw new RoleNotFoundException("Could not find role 'The Brave'. Did it get removed or renamed?");
         }
         Datastuff.getInstance().roles.add(temp);
         Datastuff.getInstance().toFile();
@@ -515,9 +560,9 @@ public class Main extends ListenerAdapter {
     }
 
     @Override
-    public void onSlashCommand(@Nonnull SlashCommandEvent event) {
+    public void onSlashCommandInteraction(@NonNull SlashCommandInteractionEvent event) {
         System.out.println("[" + LocalDateTime.now(ZoneOffset.UTC) + "] - " + event.getUser().getName() + " in " + event.getChannel().getName() +
-                ": " + event.getCommandPath() + " " + event.getOptions());
+                ": " + event.getFullCommandName() + " " + event.getOptions());
         event.deferReply().queue();
         if (event.getName().equals("ping")) {
             long time = System.currentTimeMillis();
@@ -627,7 +672,7 @@ public class Main extends ListenerAdapter {
             if (dms) {
                 event.getHook().editOriginalEmbeds(eb.build()).queue();
             } else {
-                event.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage(eb.build())).queue();
+                event.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessageEmbeds(eb.build())).queue();
                 event.getHook().editOriginal("Sending help to your DM's.").queue();
             }
         } else if (event.getName().equals("bug")) {
@@ -650,6 +695,27 @@ public class Main extends ListenerAdapter {
             }
             sendEventReply(event, "Successfully sent the following bugreport along with your name straight into the dev " +
                     "channel:\n" + bugtext);
+        }  else if (event.getName().equals("feature")) {
+            String featureText = event.getOptions().get(0).getAsString();
+            if (Datastuff.getInstance().settings.getDevChannel() != null) {
+                Datastuff.getInstance().settings.getDevChannel().sendMessage("The following feature was requested by *" + event.getUser().getName() + "*: " + featureText).queue();
+            } else {
+                PrivateChannel channel = null;
+                User sol = event.getJDA().getUserById(Datastuff.SOL);
+                if (sol != null) {
+                    channel = sol.openPrivateChannel().complete();
+                }
+                if (channel == null) {
+                    sendEventReply(event, "I could not find a dev to send your feature request to. Sorry.");
+                    return;
+                }
+
+                sendChannelMessage(channel, "The following feature was requested by *" + event.getUser().getName() +
+                        "*: \n" + featureText + ".\n Also, go set a devchannel you numbnut.");
+            }
+            sendEventReply(event, "Successfully sent the following feature request along with your name straight into the dev " +
+                    "channel:\n" + featureText);
+                
         } else if (Datastuff.getInstance().guildCommands.containsKey(event.getCommandIdLong())) {
             Guild guild = event.getGuild();
             if (guild == null) {
@@ -845,6 +911,114 @@ public class Main extends ListenerAdapter {
                     p.setLastKnownNickname(target.getEffectiveName());
                 }
                 Datastuff.getInstance().toFile();
+            } else if (event.getName().equals("massattack")) {
+                if (!Datastuff.getInstance().settings.isDemiseActive()) {
+                    event.getHook().editOriginal("Hold your horses, pal. Demise either hasn't started yet or is over.").queue();
+                    return;
+                }
+                Member attacker = member;
+                if (!Datastuff.getInstance().participants.containsKey(attacker.getIdLong())) {
+                    event.getHook().editOriginal("You can't participate in Demise without joining. Please use /join to do so.").queue();
+                    return;
+                }
+                Bag<Member> mapping = event.getOption("targets").getMentions().getMembersBag();
+                if (mapping == null || mapping.size() == 0) {
+                    event.getHook().editOriginal("Please supply targets and try again.").queue();
+                    return;
+                }
+                if (Datastuff.getInstance().settings.isAttack() && Datastuff.getInstance().participants.get(attacker.getIdLong()).getDailyAttackCount() + mapping.size() > Datastuff.getInstance().settings.getDailyAttacks()) {
+                    event.getHook().editOriginal("You don't have enough attacks left today. Try again later, or make a smaller mass attack.").queue();
+                    return;
+                } 
+                int success = 0;
+                int fail = 0;
+                for (Member s : mapping) {
+                    Long id = s.getIdLong();
+                    Member target = guild.getMemberById(id);
+                    if (target == null) {
+                        event.getChannel().sendMessage(s.getAsMention() + " is not in the server.").queue();
+                        fail++;
+                        continue;
+                    } else if (!Datastuff.getInstance().participants.containsKey(id)) {
+                        event.getChannel().sendMessage(s.getAsMention() + " is not a Demise participant.").queue();
+                        fail++;
+                        continue;
+                    }
+
+                    if (findInAttacks(target, attacker)) {
+                        event.getChannel().sendMessage("You can't attack " + target.getEffectiveName() + ", because you already have an outstanding attack against" +
+                                " them.").queue();
+                        fail++;
+                        continue;
+                    }
+                    if (Datastuff.getInstance().participants.get(target.getIdLong()).isDead()) {
+                        Datastuff.getInstance().pastAttacks.add(new Attack(target, attacker, event.getChannel(),
+                                guild));
+                        if (Datastuff.getInstance().settings.isAttack()) {
+                            Datastuff.getInstance().participants.get(attacker.getIdLong()).increaseDailyAttackCount();
+                        }
+                        if (target.getIdLong() == Datastuff.SPHOR) {
+                            Datastuff.getInstance().participants.get(attacker.getIdLong()).increaseAttackCount();
+                            Datastuff.getInstance().participants.get(attacker.getIdLong()).addSuccessfulAttack(target.getIdLong());
+                            event.getChannel().sendMessage("YES PLEASE CONTINUE KILLING SPHOR DEADER! \n\n" + attacker.getAsMention() +
+                                    " does the world as a whole a service and continues stabbing " + target.getAsMention() +
+                                    "'s lifeless corpse :D").queue();
+                            Datastuff.getInstance().dailyStats.increaseAttacks(Datastuff.getInstance().participants.get(attacker.getIdLong()));
+                            success++;
+                            continue;
+                        } else {
+                            Datastuff.getInstance().participants.get(attacker.getIdLong()).increaseAttackCount();
+                            Datastuff.getInstance().participants.get(attacker.getIdLong()).addSuccessfulAttack(target.getIdLong());
+                            event.getChannel().sendMessage("For some reason, " + attacker.getAsMention() + " continues stabbing " + target.getAsMention() + "'s lifeless corpse...").queue();
+                            Datastuff.getInstance().dailyStats.increaseAttacks(Datastuff.getInstance().participants.get(attacker.getIdLong()));
+                            success++;
+                            continue;
+                        }
+                    } else if (Datastuff.getInstance().participants.get(attacker.getIdLong()).getKills().get(target.getIdLong()) != null
+                            && Datastuff.getInstance().participants.get(attacker.getIdLong()).getKills().get(target.getIdLong()) == Datastuff.getInstance().settings.getMaxSuccessfulAttacks()) {
+                        event.getChannel().sendMessage("You have already taken the maximal amount of lives from this target. Try " +
+                                "attacking someone else.").queue();
+                        fail++;
+                        continue;
+                    } else if (Datastuff.getInstance().participants.get(attacker.getIdLong()).getDailyKills().get(target.getIdLong()) != null
+                            && Datastuff.getInstance().participants.get(attacker.getIdLong()).getDailyKills().get(target.getIdLong()) == Datastuff.getInstance().settings.getDailyKills()) {
+                        event.getChannel().sendMessage("You have already taken the maximal amount of lives from this target today. Try " +
+                                "attacking someone else.").queue();
+                        fail++;
+                        continue;
+                    }
+                    Datastuff.getInstance().participants.get(attacker.getIdLong()).increaseAttackCount();
+                    if (Datastuff.getInstance().settings.isAttack()) {
+                        Datastuff.getInstance().participants.get(attacker.getIdLong()).increaseDailyAttackCount();
+                    }
+                    if (Datastuff.getInstance().settings.isDeflect()) {
+                        Datastuff.getInstance().attacks.add(new Attack(target, attacker, guild, event.getChannel()));
+                        event.getChannel().sendMessage(attacker.getAsMention() + " placed an attack on " + target.getAsMention() + "!").queue();
+                        Datastuff.getInstance().dailyStats.increaseAttacks(Datastuff.getInstance().participants.get(attacker.getIdLong()));
+                        success++;
+                    } else {
+                        Attack a = new Attack(target, attacker, event.getChannel(), guild);
+                        a.setTookLife(true);
+                        Datastuff.getInstance().pastAttacks.add(a);
+                        guild.removeRoleFromMember(target,
+                                Datastuff.getInstance().roles.get(Datastuff.getInstance().participants.get(target.getIdLong()).getLives())).queue();
+                        Datastuff.getInstance().participants.get(target.getIdLong()).decreaseLives();
+                        guild.addRoleToMember(target,
+                                Datastuff.getInstance().roles.get(Datastuff.getInstance().participants.get(target.getIdLong()).getLives())).queue();
+                        Datastuff.getInstance().participants.get(attacker.getIdLong()).increaseKillCount();
+                        Datastuff.getInstance().participants.get(attacker.getIdLong()).addSuccessfulAttack(target.getIdLong());
+                        Datastuff.getInstance().dailyStats.increaseAttacks(Datastuff.getInstance().participants.get(attacker.getIdLong()));
+                        Datastuff.getInstance().dailyStats.increaseLivesLost();
+                        event.getChannel().sendMessage(attacker.getAsMention() + " placed an attack on " + target.getAsMention() + "! " + target.getAsMention() + " can't deflect, and lost a life! They're now at " + Datastuff.getInstance().participants.get(target.getIdLong()).getLives() + " lives!").queue();
+                        Participant part = Datastuff.getInstance().participants.get(target.getIdLong());
+                        part.setLastKnownNickname(target.getEffectiveName());
+                        success++;
+                    }
+                }
+                Datastuff.getInstance().toFile();
+                event.getHook().editOriginal("Successfully placed attacks on " + success + " participants. Failed to attack " + fail +
+                            " participants.").queue();
+                return;
             } else if (event.getName().equals("attackcheck")) {
                 if (!Datastuff.getInstance().settings.isDemiseActive()) {
                     event.getHook().editOriginal("You can't attack your target because Demise is currently not underway.").queue();
@@ -1010,8 +1184,97 @@ public class Main extends ListenerAdapter {
                 } else {
                     event.getHook().editOriginal("Deflects have been disabled, no god can save you now.").queue();
                 }
+            } else if (event.getName().equals("massdeflect")) {
+                if (!Datastuff.getInstance().settings.isDemiseActive()) {
+                    event.getHook().editOriginal("Hold your horses, pal. Demise either hasn't started yet or is over.").queue();
+                    return;
+                }
+                if (Datastuff.getInstance().settings.isDeflect()) {
+                    Member defender = member;
+
+                    if (!Datastuff.getInstance().participants.containsKey(defender.getIdLong())) {
+                        event.getHook().editOriginal("You cannot deflect, because you are not a Demise participant.").queue();
+                        return;
+                    } else if (Datastuff.getInstance().participants.get(defender.getIdLong()).getLives() <= 0) {
+                        event.getHook().editOriginal("The dead don't help the living. You can't deflect.").queue();
+                        return;
+                    }
+
+                    Bag<Member> mapping = event.getOption("attackers").getMentions().getMembersBag();
+                    if (mapping == null || mapping.size() == 0) {
+                        event.getHook().editOriginal("Please supply attackers and try again.").queue();
+                        return;
+                    }
+                    if (Datastuff.getInstance().participants.get(defender.getIdLong()).getDailyDeflectCount() + mapping.size() > Datastuff.getInstance().settings.getDailyDeflects()) {
+                        event.getHook().editOriginal("You don't have enough deflects left today. I hope the deflect timer is long enough, or you're gonna have to choose...").queue();
+                        return;
+                    }
+                    Participant def = Datastuff.getInstance().participants.get(defender.getIdLong());
+                    int success = 0;
+                    int fail = 0;
+                    for (Member m : mapping) {
+                        Member attacker = guild.getMemberById(m.getIdLong());
+                        if (attacker == null) {
+                            event.getChannel().sendMessage(m.getAsMention() + " is not in the server.").queue();
+                            fail++;
+                            continue;
+                        } else if (!Datastuff.getInstance().participants.containsKey(m.getIdLong())) {
+                            event.getChannel().sendMessage(m.getAsMention() + " is not a Demise participant.").queue();
+                            fail++;
+                            continue;
+                        }
+                        boolean attackerFound = false;
+                        boolean targetFound = false;
+                        boolean comboFound = false;
+                        Attack attack = null;
+                        for (Attack a : Datastuff.getInstance().attacks) {
+                            if (a.getAttacker() == attacker && a.getTarget() == defender) {
+                                comboFound = true;
+                                attack = a;
+                                break;
+                            } else if (a.getAttacker() == attacker) {
+                                attackerFound = true;
+                            } else if (a.getTarget() == defender) {
+                                targetFound = true;
+                            }
+                        }
+                        if (comboFound) {
+                            attack.getAttackHandle().cancel(true);
+                            Datastuff.getInstance().pastAttacks.add(attack);
+                            Datastuff.getInstance().attacks.remove(attack);
+                            Datastuff.getInstance().pastDeflects.add(new Deflect(attack,
+                                    Datastuff.getInstance().participants.get(defender.getIdLong())));
+                            event.getChannel().sendMessage(defender.getAsMention() + " successfully deflected " + attacker.getAsMention() + "'s attack!").queue();
+                            Datastuff.getInstance().dailyStats.increaseDeflects(Datastuff.getInstance().participants.get(defender.getIdLong()));
+                            def.increaseDailyDeflectCount();
+                            def.increaseDeflectCount();
+                            success++;
+                            continue;
+                        }
+                        if (attackerFound && targetFound) {
+                            event.getChannel().sendMessage(attacker.getEffectiveName() + " doesn't have open attacks against you. Also, you need to be defended against other people than " + attacker.getEffectiveName() + ".").queue();
+                        } else if (attackerFound) {
+                            event.getChannel().sendMessage(attacker.getEffectiveName() + " doesn't have open attacks against you. Check `/openattacks <participant> to see who does.").queue();
+                        } else if (targetFound) {
+                            event.getChannel().sendMessage("You need to be defended against other people than " + attacker.getEffectiveName() + ". Check `/openattacks <participant> to see who.").queue();
+                        } else {
+                            event.getChannel().sendMessage("Neither you nor " + attacker.getEffectiveName() + " are currently involved in open attacks.").queue();
+                        }
+                    }
+                    
+                    Datastuff.getInstance().toFile();
+                    event.getHook().editOriginal("Successfully deflected " + success + " attacks. Failed to deflect " + fail +
+                            " attacks.").queue();
+                    return;
+                } else {
+                    event.getHook().editOriginal("Deflects have been disabled, no god can save you now.").queue();
+                }
             } else if (event.getName().equals("rules")) {
-                sendEventReply(event, Datastuff.getInstance().settings.getRules());
+                StringBuilder sb = new StringBuilder();
+                sb.append("Nicely formatted rules here: " + (Datastuff.getInstance().settings.getRulesChannel() == null ? "None set" : Datastuff.getInstance().settings.getRulesChannel().getAsMention()));
+                sb.append(". Alternatively, here is a wall of text: \n");
+                sb.append(Datastuff.getInstance().settings.getRules());
+                sendEventReply(event, sb.toString());
             } else if (event.getName().equals("lives")) {
                 OptionMapping targets = event.getOption("target");
                 if (targets == null) {
@@ -1070,6 +1333,7 @@ public class Main extends ListenerAdapter {
                                 long diff =
                                         LocalDateTime.now(ZoneOffset.UTC).until(a.getTime().plus(Datastuff.getInstance().settings.getDeflectTime()),
                                                 MILLIS);
+
                                 resetDeflectTimer(a, diff);
 
                             }
@@ -1141,20 +1405,24 @@ public class Main extends ListenerAdapter {
                         Datastuff.getInstance().toFile();
                         event.getHook().editOriginal("Successfully set lives to " + Datastuff.getInstance().settings.getLives() + ".").queue();
                     } else if (event.getSubcommandName().equals("modchannel")) {
-                        Datastuff.getInstance().settings.setModChannel(event.getTextChannel());
+                        Datastuff.getInstance().settings.setModChannel(event.getMessageChannel());
                         event.getHook().editOriginal("Successfully set channel #" + event.getChannel().getName() + " as mod channel").queue();
                         Datastuff.getInstance().toFile();
                     } else if (event.getSubcommandName().equals("devchannel")) {
-                        Datastuff.getInstance().settings.setDevChannel(event.getTextChannel());
+                        Datastuff.getInstance().settings.setDevChannel(event.getMessageChannel());
                         event.getHook().editOriginal("Successfully set channel #" + event.getChannel().getName() + " as dev channel").queue();
                         Datastuff.getInstance().toFile();
                     } else if (event.getSubcommandName().equals("newschannel")) {
-                        Datastuff.getInstance().settings.setNewsChannel(event.getTextChannel());
+                        Datastuff.getInstance().settings.setNewsChannel(event.getMessageChannel());
                         event.getHook().editOriginal("Successfully set channel #" + event.getChannel().getName() + " as news channel").queue();
                         Datastuff.getInstance().toFile();
                     } else if (event.getSubcommandName().equals("hewwo")) {
-                        Datastuff.getInstance().settings.setHewwoChannel(event.getTextChannel());
+                        Datastuff.getInstance().settings.setHewwoChannel(event.getMessageChannel());
                         event.getHook().editOriginal("Successfully set channel #" + event.getChannel().getName() + " as hewwo channel").queue();
+                        Datastuff.getInstance().toFile();
+                    } else if (event.getSubcommandName().equals("ruleschannel")) {
+                        Datastuff.getInstance().settings.setRulesChannel(event.getMessageChannel());
+                        event.getHook().editOriginal("Successfully set channel #" + event.getChannel().getName() + " as rules channel").queue();
                         Datastuff.getInstance().toFile();
                     } else if (event.getSubcommandName().equals("rules")) {
                         String rules = event.getOptions().get(0).getAsString();
@@ -1374,29 +1642,19 @@ public class Main extends ListenerAdapter {
                     warnAdmins(event);
                     return;
                 }
-                OptionMapping mapping = event.getOption("targets");
-                if (mapping == null || mapping.getAsString().equals("")) {
+                Bag<Member> mapping = event.getOption("targets").getMentions().getMembersBag();
+                if (mapping == null || mapping.size() == 0) {
                     event.getHook().editOriginal("Please supply targets and try again.").queue();
                     return;
                 }
-                if (!mapping.getAsString().contains("@")) {
-                    event.getHook().editOriginal("Please actually mention targets like this: " + member.getAsMention()).queue();
-                    return;
-                }
-                String[] targets = getIdsFromString(mapping.getAsString());
                 int success = 0;
                 int fail = 0;
-                for (String s : targets) {
-                    if (s.equals("") || !s.matches("[0-9]+") || s.length() > 19) {
-                        event.getChannel().sendMessage(s + " is not a valid mention.").queue();
-                        fail++;
-                        continue;
-                    }
-                    Long id = Long.valueOf(s);
+                for (Member m : mapping) {
+                    Long id = m.getIdLong();
                     Participant p;
                     Member target = guild.getMemberById(id);
                     if (target == null) {
-                        event.getChannel().sendMessage("@" + s + " is not in the server.").queue();
+                        event.getChannel().sendMessage(m.getAsMention() + " is not in the server.").queue();
                         fail++;
                         continue;
                     } else if (Datastuff.getInstance().participants.containsKey(id)) {
@@ -1404,7 +1662,7 @@ public class Main extends ListenerAdapter {
                     } else if (Datastuff.getInstance().droppedParticipants.containsKey(id)) {
                         p = Datastuff.getInstance().droppedParticipants.get(id);
                     } else {
-                        event.getChannel().sendMessage("<@!" + s + "> is not a Demise participant.").queue();
+                        event.getChannel().sendMessage(m.getAsMention() + " is not a Demise participant.").queue();
                         fail++;
                         continue;
                     }
@@ -1489,7 +1747,7 @@ public class Main extends ListenerAdapter {
                     if (Datastuff.getInstance().settings.isDemiseActive()) {
                         event.getChannel().sendMessage("Stopping Demise... Hold on while statistics are calculated " +
                                 "and shared in the news channel.").queue();
-                        TextChannel newsChannel = Datastuff.getInstance().settings.getNewsChannel();
+                        MessageChannel newsChannel = Datastuff.getInstance().settings.getNewsChannel();
                         Datastuff.getInstance().settings.setDemiseStop(LocalDateTime.now(ZoneOffset.UTC));
                         ArrayList<Participant> winners = new ArrayList<>();
                         for (Participant p : Datastuff.getInstance().participants.values()) {
@@ -1714,8 +1972,8 @@ public class Main extends ListenerAdapter {
                         domain.setDateFormatOverride(DateFormat.getDateInstance());
                         try {
                             ChartUtils.saveChartAsPNG(new File("demise_stats.png"), chart, 1200, 600);
-                            newsChannel.sendMessage("*Nickelback voice* Look at this graph!").addFile(new File(
-                                    "demise_stats.png")).queue();
+                            newsChannel.sendMessage("*Nickelback voice* Look at this graph!").addFiles(FileUpload.fromData(new File(
+                                    "demise_stats.png"))).queue();
                         } catch (IOException e) {
                             newsChannel.sendMessage("There would be a fancy graph here, were it not for code " +
                                     "being broken...").queue();
@@ -1857,7 +2115,7 @@ public class Main extends ListenerAdapter {
                     }
                     if (t.getMembers().contains(p.getParticipantId())) {
                         if (!candidate.getRoles().contains(role)) {
-                            event.getGuild().addRoleToMember(candidate.getIdLong(), role).queue();
+                            event.getGuild().addRoleToMember(UserSnowflake.fromId(candidate.getIdLong()), role).queue();
                         }
                         event.getHook().editOriginal(candidate.getEffectiveName() + " is already a part of team " + t.getTeamName()).queue();
                         return;
@@ -1868,7 +2126,7 @@ public class Main extends ListenerAdapter {
                                 "teams.").queue();
                         return;
                     }
-                    event.getGuild().addRoleToMember(candidate.getIdLong(), role).queue();
+                    event.getGuild().addRoleToMember(UserSnowflake.fromId(candidate.getIdLong()), role).queue();
                     p.getTeams().add(t);
                     t.getMembers().add(p.getParticipantId());
                     event.getHook().editOriginal("Successfully added " + candidate.getAsMention() + " to team " + t.getTeamName() +
@@ -1912,7 +2170,7 @@ public class Main extends ListenerAdapter {
                                 "and can't be removed from it.").queue();
                         return;
                     }
-                    event.getGuild().removeRoleFromMember(participant.getIdLong(), role).queue();
+                    event.getGuild().removeRoleFromMember(UserSnowflake.fromId(participant.getIdLong()), role).queue();
                     p.getTeams().remove(t);
                     t.getMembers().remove(p.getParticipantId());
                     event.getHook().editOriginal("Successfully removed " + participant.getAsMention() + " from team " + t.getTeamName() +
@@ -1978,29 +2236,19 @@ public class Main extends ListenerAdapter {
                         event.getHook().editOriginal("This role is not a valid team role. Please register it first using `/team`.").queue();
                         return;
                     }
-                    OptionMapping mapping = event.getOption("participants");
-                    if (mapping == null || mapping.getAsString().equals("")) {
+                    List<Member> mapping = event.getOption("participants").getMentions().getMembers();
+                    if (mapping == null || mapping.size() == 0) {
                         event.getHook().editOriginal("Please supply participants and try again.").queue();
                         return;
                     }
-                    if (!mapping.getAsString().contains("@")) {
-                        event.getHook().editOriginal("Please actually mention participants like this: " + member.getAsMention()).queue();
-                        return;
-                    }
-                    String[] targets = getIdsFromString(mapping.getAsString());
                     int success = 0;
                     int fail = 0;
-                    for (String s : targets) {
-                        if (s.equals("") || !s.matches("[0-9]+") || s.length() > 19) {
-                            event.getChannel().sendMessage(s + " is not a valid mention.").queue();
-                            fail++;
-                            continue;
-                        }
-                        Long id = Long.valueOf(s);
+                    for (Member m : mapping) {
+                        Long id = m.getIdLong();
                         Participant p;
                         Member target = guild.getMemberById(id);
                         if (target == null) {
-                            event.getChannel().sendMessage("@" + s + " is not in the server.").queue();
+                            event.getChannel().sendMessage(m.getAsMention() + " is not in the server.").queue();
                             fail++;
                             continue;
                         } else if (Datastuff.getInstance().participants.containsKey(id)) {
@@ -2008,7 +2256,7 @@ public class Main extends ListenerAdapter {
                         } else if (Datastuff.getInstance().droppedParticipants.containsKey(id)) {
                             p = Datastuff.getInstance().droppedParticipants.get(id);
                         } else {
-                            event.getChannel().sendMessage("<@!" + s + "> is not a Demise participant and as such, cannot be added to a team.").queue();
+                            event.getChannel().sendMessage(m.getAsMention() + " is not a Demise participant and as such, cannot be added to a team.").queue();
                             fail++;
                             continue;
                         }
@@ -2099,6 +2347,7 @@ public class Main extends ListenerAdapter {
                 boolean friendlyFire = false;
                 boolean onlyFriendlyFire = false;
                 boolean teamless = false;
+                boolean onlyValidNow = false;
                 int amount = 1;
                 List<OptionMapping> options = event.getOptions();
                 if (options.size() > 0) {
@@ -2107,6 +2356,8 @@ public class Main extends ListenerAdapter {
                             friendlyFire = option.getAsBoolean();
                         } else if (option.getName().equals("onlyfriendlyfire")) {
                             onlyFriendlyFire = option.getAsBoolean();
+                        } else if (option.getName().equals("onlyvalidnow")) {
+                            onlyValidNow = option.getAsBoolean();
                         } else if (option.getName().equals("teamless")) {
                             teamless = option.getAsBoolean();
                         } else if (option.getName().equals("amount")) {
@@ -2137,11 +2388,15 @@ public class Main extends ListenerAdapter {
                 StringBuilder sb = new StringBuilder();
                 sb.append("these are the people I picked targets from:");
                 boolean addedTargets = false;
+                List<Long> currentTargets = Datastuff.getInstance().attacks.stream().map(attack -> attack.getTargetId()).collect(Collectors.toList());
                 for (Participant p : Datastuff.getInstance().participants.values()) {
                     if (p.isDead()) {
                         continue;
                     }
                     if (p.getParticipantId().equals(asker.getParticipantId())) {
+                        continue;
+                    }
+                    if (onlyValidNow && currentTargets.contains(p.getParticipantId())) {
                         continue;
                     }
                     if (onlyFriendlyFire) {
@@ -2232,21 +2487,24 @@ public class Main extends ListenerAdapter {
                     return;
                 }
                 ArrayList<Participant> chosenTargets = new ArrayList<>();
+                boolean conIsTarget = false;
                 for (int j = 0; j < amount; j++) {
                     int targetList = 0;
                     for (int i = possibleTargets.size(); i > 1; i--) {
-                        if (Datastuff.getInstance().random.nextDouble() > (double) 1 / 3) {
+                        if (Datastuff.getInstance().random.nextDouble() > (double) (1 / 3) * ((actualTargets - possibleTargets.get(i - 1).size()) / actualTargets )) {
                             targetList = i - 1;
                             break;
                         }
                     }
                     ArrayList<Participant> targets = possibleTargets.get(targetList);
                     if (targets.size() == 1) {
+                        conIsTarget = targets.get(0).getParticipantId().equals(Datastuff.CON);
                         chosenTargets.add(targets.get(0));
                         targets.remove(targets.get(0));
                         possibleTargets.remove(targetList);
                     } else {
                         Participant t = targets.get(Datastuff.getInstance().random.nextInt(possibleTargets.get(targetList).size()));
+                        conIsTarget = t.getParticipantId().equals(Datastuff.CON) || conIsTarget;
                         chosenTargets.add(t);
                         targets.remove(t);
                     }
@@ -2261,6 +2519,169 @@ public class Main extends ListenerAdapter {
                                 "It's **" + target.getLastKnownNickname() + "**, alright? But heyheyheyy, c'mon, they're " +
                                 "a little guy, they're just a little guyy, noo, and it's also their birthday, they're a " +
                                 "little birthday boyy, so maybe don't? Maybe just leave them be, just this once?")).queue();
+                    } else if (target.getParticipantId().equals(Datastuff.CON)) {
+                        event.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage("Your random target is " +
+                                "**" + target.getLastKnownNickname() + "**. You do not " +
+                                "*have* to attack them, I just think it would be funny if you did :D\n\n" +
+                                "... \n\nCon? Again? I thought I fixed that bug!")).queue();
+                    } else {
+                        if (member.getIdLong() == Datastuff.SOL) {
+                            String people = sb.toString();
+                            String reply = "Hiya Sol! Your random target is **" + target.getLastKnownNickname() +
+                                    "**. You do not *have* to attack them, I just think it would be funny if you did :D " +
+                                    "\nAlso, " + people;
+                            System.out.println(reply);
+                            sendChannelMessage(event.getUser().openPrivateChannel().complete(), reply);
+                            return;
+                        }
+                        event.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage("Your random target is " +
+                                "**" + target.getLastKnownNickname() + "**. You do not " +
+                                "*have* to attack them, I just think it would be funny if you did :D")).queue();
+
+                    }
+                } else {
+                    StringBuilder stringy = new StringBuilder();
+                    StringBuilder overflow = new StringBuilder();
+                    boolean overflowed = false;
+                    stringy.append("Your random targets are ");
+                    for (int i = 0; i < chosenTargets.size(); i++) {
+                        if (stringy.length() < 1950) {
+                            stringy.append("\n").append(chosenTargets.get(i).getLastKnownNickname());
+                        } else {
+                            overflowed = true;
+                            overflow.append("\n").append(chosenTargets.get(i).getLastKnownNickname());
+                        }
+                    }
+                    if (!overflowed && stringy.length() < 1930) {
+                        stringy.append("\nYou do not *have* to attack them, I just think it would be funny if you did :D");
+                    } else {
+                        overflowed = true;
+                        overflow.append("\nYou do not *have* to attack them, I just think it would be funny if you did :D");
+                    }
+                    if (conIsTarget) {
+                        overflowed = true;
+                        overflow.append("... \n\nCon? Again? I thought I fixed that bug!");
+                    }
+                    event.getUser().openPrivateChannel().complete().sendMessage(stringy.toString()).queue();
+                    if (overflowed) {
+                        event.getUser().openPrivateChannel().complete().sendMessage(overflow.toString()).queue();
+                    }
+                    return;
+                }
+            } else if (event.getName().equals("teamtarget")) {
+                if (!Datastuff.getInstance().participants.containsKey(member.getIdLong())) {
+                    event.getHook().editOriginal("You cannot retrieve a random target, because you are not a Demise participant.").queue();
+                    return;
+                }
+                Participant asker = Datastuff.getInstance().participants.get(member.getIdLong());
+                int amount = 1;
+                Role role = event.getOption("team").getAsRole();
+                if (!Datastuff.getInstance().teams.containsKey(role.getIdLong())) {
+                    event.getHook().editOriginal(role.getName() + " is not a valid team role. Please try again.").queue();
+                    return;
+                }
+                Team team = Datastuff.getInstance().teams.get(role.getIdLong());
+                List<OptionMapping> options = event.getOptions();
+                if (options.size() > 1) {
+                    amount = event.getOption("amount").getAsInt();
+                }
+                if (amount < 1) {
+                    event.getHook().editOriginal("You need to request at least 1 target. Please try again.").queue();
+                    return;
+                }
+                event.getHook().editOriginal("I'll send " + amount + (amount == 1 ? " target" : " targets") + " from team " + team.getTeamName() + " to your DM's ;)").queue();
+                ArrayList<ArrayList<Participant>> possibleTargets = new ArrayList<>();
+                for (int i = 1; i <= Datastuff.getInstance().settings.getLives(); i++) {
+                    possibleTargets.add(new ArrayList<>());
+                }
+                StringBuilder sb = new StringBuilder();
+                sb.append("these are the people I picked targets from:");
+                boolean addedTargets = false;
+                for (Participant p : Datastuff.getInstance().participants.values()) {
+                    if (p.isDead()) {
+                        continue;
+                    }
+                    if (p.getParticipantId().equals(asker.getParticipantId())) {
+                        continue;
+                    }
+                    if (p.getTeams().contains(team)) {
+                        possibleTargets.get(p.getLives() - 1).add(p);
+                        sb.append("\n").append(p.getLastKnownNickname()).append(", ").append(p.getLives());
+                        if (p.getLives() == 1) {
+                            sb.append(" life");
+                        } else {
+                            sb.append(" lives");
+                        }
+                        addedTargets = true;
+                    }
+                }
+                int targetsFound = 0;
+                for (int i = 0; i < possibleTargets.size(); ) {
+                    ArrayList<Participant> temp = possibleTargets.get(i);
+                    if (temp.size() == 0) {
+                        possibleTargets.remove(temp);
+                    } else {
+                        targetsFound += temp.size();
+                        i++;
+                    }
+                }
+                int actualTargets = Integer.min(targetsFound, amount);
+                if (!addedTargets) {
+                    event.getChannel().sendMessage("... or I would, if there were available targets for you. Seems " +
+                            "like everyone on that team is dead.").queue();
+                    return;
+                }
+                if (actualTargets != amount) {
+                    int finalAmount = amount;
+                    event.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage("You requested " + finalAmount + " targets, but only " + actualTargets + " are available. Sending you the full list...")).queue();
+                    StringBuilder stringy = new StringBuilder();
+                    stringy.append("**TARGETS**");
+                    for (ArrayList<Participant> possibleTarget : possibleTargets) {
+                        for (Participant p : possibleTarget) {
+                            stringy.append("\n").append(p.getLastKnownNickname());
+                        }
+                    }
+                    sendChannelMessage(event.getUser().openPrivateChannel().complete(), stringy.toString());
+                    return;
+                }
+                ArrayList<Participant> chosenTargets = new ArrayList<>();
+                boolean conIsTarget = false;
+                for (int j = 0; j < amount; j++) {
+                    int targetList = 0;
+                    for (int i = possibleTargets.size(); i > 1; i--) {
+                        if (Datastuff.getInstance().random.nextDouble() > (double) (1 / 3) * ((actualTargets - possibleTargets.get(i - 1).size()) / actualTargets )) {
+                            targetList = i - 1;
+                            break;
+                        }
+                    }
+                    ArrayList<Participant> targets = possibleTargets.get(targetList);
+                    if (targets.size() == 1) {
+                        conIsTarget = targets.get(0).getParticipantId().equals(Datastuff.CON);
+                        chosenTargets.add(targets.get(0));
+                        targets.remove(targets.get(0));
+                        possibleTargets.remove(targetList);
+                    } else {
+                        Participant t = targets.get(Datastuff.getInstance().random.nextInt(possibleTargets.get(targetList).size()));
+                        conIsTarget = t.getParticipantId().equals(Datastuff.CON) || conIsTarget;
+                        chosenTargets.add(t);
+                        targets.remove(t);
+                    }
+                }
+                if (amount == 1) {
+                    Participant target = chosenTargets.get(0);
+                    if (target.getParticipantId().equals(Datastuff.SOL)) {
+                        event.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage("I uh... I have " +
+                                "to say it, don't I? But- What if I don't want to? \n" +
+                                "*sigh* \n" +
+                                "I don't have a choice. Your random target is...\n" +
+                                "It's **" + target.getLastKnownNickname() + "**, alright? But heyheyheyy, c'mon, they're " +
+                                "a little guy, they're just a little guyy, noo, and it's also their birthday, they're a " +
+                                "little birthday boyy, so maybe don't? Maybe just leave them be, just this once?")).queue();
+                    } else if (target.getParticipantId().equals(Datastuff.CON)) {
+                        event.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage("Your random target is " +
+                                "**" + target.getLastKnownNickname() + "**. You do not " +
+                                "*have* to attack them, I just think it would be funny if you did :D\n\n" +
+                                "... \n\nCon? Again? I thought I fixed that bug!")).queue();
                     } else {
                         if (member.getIdLong() == Datastuff.SOL) {
                             String people = sb.toString();
@@ -2310,6 +2731,10 @@ public class Main extends ListenerAdapter {
                     } else {
                         overflowed = true;
                         overflow.append("\nYou do not *have* to attack them, I just think it would be funny if you did :D");
+                    }
+                    if (conIsTarget) {
+                        overflowed = true;
+                        stringy.append("... \n\nCon? Again? I thought I fixed that bug!");
                     }
                     event.getUser().openPrivateChannel().complete().sendMessage(stringy.toString()).queue();
                     if (overflowed) {
@@ -2500,15 +2925,15 @@ public class Main extends ListenerAdapter {
                                     "contact the mods.")).queue();
                     defendee.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage("The deflect " +
                             defender.getEffectiveName() + " made for you was nullified by mod " + member.getEffectiveName() +
-                            ". This means " + attacker.getEffectiveName() + "'s attack is underway again. You have " + toHumanReadable(timeLeft) +
+                            ". This means " + attacker.getEffectiveName() + "'s attack is underway again. You have " + toHumanReadable(timeLeft, false) +
                             " to arrange another deflect. For more information on why this happened, please " +
                             "contact the mods.")).queue();
                     attacker.getUser().openPrivateChannel().flatMap(channel -> channel.sendMessage("The deflect " +
                             defender.getEffectiveName() + " made against your attack was nullified by mod " + member.getEffectiveName() +
-                            ". This means your attack is underway again. It will hit in " + toHumanReadable(timeLeft) +
+                            ". This means your attack is underway again. It will hit in " + toHumanReadable(timeLeft, false) +
                             ". For more information on why this happened, please contact the mods.")).queue();
                     event.getHook().editOriginal("Successfully nullified the deflect. All effects associated with it are now null " +
-                            "and void. The attack was **not** nullified, and will hit in " + toHumanReadable(timeLeft) + ".").queue();
+                            "and void. The attack was **not** nullified, and will hit in " + toHumanReadable(timeLeft, false) + ".").queue();
                 }
             } else if (event.getName().equals("dailies")) {
                 if (!Datastuff.getInstance().settings.isDemiseActive()) {
@@ -2642,6 +3067,19 @@ public class Main extends ListenerAdapter {
                     sendChannelMessage(event.getUser().openPrivateChannel().complete(), "Psst, Sol. " +
                             "Private info here. The following teams have no overlap with the targeted team: " + stringBuilder);
                 }
+                if (team.getTeamName().equals(Datastuff.BLUE)) {
+                sendEventReply(event, "```fix\n" + team.getTeamName() + " currently has the following active members: " + sb + "\n```");
+                    return;
+                } else if (team.getTeamName().equals(Datastuff.CROWN)) {
+                    sendEventReply(event, team.getTeamName() + " currently has the following active members: " + sb);
+                    if (member.getIdLong() == Datastuff.DAWN) {
+                        event.getChannel().sendMessage("NOOOOOOOOOOOOOOOOO DA- Oh hi Dawn. Carry on.").queue();
+                        return;
+                    } else {
+                        event.getChannel().sendMessage("NOOO " + member.getEffectiveName() + " DON'T NOOOO YOU'RE INVOKING THE CROWN'S IRE NOOOOOOOOOO DAWN WILL GET YOUR ASS!").queue();
+                        return;
+                    }
+                }
                 sendEventReply(event, team.getTeamName() + " currently has the following active members: " + sb);
                 return;
             } else if (event.getName().equals("leaderboard")) {
@@ -2673,6 +3111,9 @@ public class Main extends ListenerAdapter {
                 if (target == null) {
                     event.getHook().editOriginal("You can't kiss ghosts. Try again please.").queue();
                     return;
+                } else if (target.getIdLong() == Datastuff.BOT) {
+                    event.getHook().editOriginal(member.getEffectiveName() + " makes out sloppy style with Demisebot!" + (platonic ? " /p" : "")).queue();
+                    return;
                 } else {
                     event.getHook().editOriginal(member.getEffectiveName() + " gives " + target.getAsMention() +
                             " a kiss!" + (platonic ? " /p" : "")).queue();
@@ -2700,6 +3141,10 @@ public class Main extends ListenerAdapter {
                     event.getHook().editOriginal(target.getAsMention() + " is gayer than everyone else combined.").queue();
                     return;
                 }
+                if (target.getIdLong() == Datastuff.BELLZ) {
+                    event.getHook().editOriginal(target.getAsMention() + " is " + (Datastuff.getInstance().random.nextInt(201)-50) + "% gay!").queue();
+                    return;
+                }
                 event.getHook().editOriginal(target.getAsMention() + " is " + Datastuff.getInstance().random.nextInt(101) + "% gay!").queue();
             } else if (event.getName().equals("teamlist")) {
                 StringBuilder sb = new StringBuilder();
@@ -2710,65 +3155,476 @@ public class Main extends ListenerAdapter {
                 }
                 sendEventReply(event, sb.toString());
             } else if (event.getName().equals("openattacks")) {
+                Datastuff.getInstance().attacks.sort( (a, b) -> { 
+                    if (a.getAttackHandle() == null && b.getAttackHandle() == null) {
+                        return 0;
+                    } else if (a.getAttackHandle() == null) {
+                        return -1;
+                    } else if (b.getAttackHandle() == null) {
+                        return 1;
+                    }
+                    return Long.compare(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), b.getAttackHandle().getDelay(TimeUnit.MILLISECONDS));});
                 Member target = member;
+                Role deflectTeam = null;
                 if (event.getOptions().size() == 1) {
                     target = event.getOptions().get(0).getAsMember();
                     if (target == null) {
-                        event.getHook().editOriginal("The target you've supplied is not a valid target. Please try again.").queue();
+                        try {
+                            deflectTeam = event.getOptions().get(0).getAsRole();
+                        } catch (IllegalStateException e) {
+                        event.getHook().editOriginal("The attacker you've mentioned is not a valid deflecter. Please try again.").queue();
                         return;
+                        }
+                    }
+                    if (target == null && deflectTeam == null) {
+                        event.getHook().editOriginal("The attacker you've mentioned is not a valid deflecter. Please try again.").queue();
+                        return;
+                    } else if (target == null) {
+                        if (!Datastuff.getInstance().teams.containsKey(deflectTeam.getIdLong())) {
+                            event.getHook().editOriginal(deflectTeam.getName() + " is not a valid team role. Please try again.").queue();
+                            return;
+                        }
+                    } else if (!Datastuff.getInstance().participants.containsKey(target.getIdLong())) {
+                        event.getHook().editOriginal(target.getEffectiveName() + " is not a participant in Demise, and as such, cannot deflect.").queue();
+                        return;
+
                     }
                 }
-                if (Datastuff.getInstance().participants.containsKey(target.getIdLong())) {
+                if (target == member && member.getIdLong() == Datastuff.LUKE) {
+                    event.getHook().editOriginal("This is not the correct command to check your fridge. Use /fridgecheck for that.").queue();
+                    return;
+                }
+                event.getHook().editOriginal("Finding open attacks...").queue();
+                StringBuilder sb = new StringBuilder();
+                ArrayList<String> attackStrings = new ArrayList<>();
+                boolean attackAdded = false;
+                if (deflectTeam != null) {
+                    Team team = Datastuff.getInstance().teams.get(deflectTeam.getIdLong());
+                    sb.append(team.getTeamName()).append(" has the following open attacks to deal with:");
+                    for (Attack a : Datastuff.getInstance().attacks) {
+                        if (team.getMembers().contains(a.getTargetId())) {
+                            if (sb.length() > 1900) {
+                                attackStrings.add(sb.toString());
+                                sb.setLength(0);
+                            }
+                            sb.append("\nAttack by ");
+                            if (a.getAttacker() == null ) {
+                                sb.append(Datastuff.getInstance().droppedParticipants.get(a.getAttackerId()).getLastKnownNickname());
+                            } else {
+                                sb.append(a.getAttacker().getEffectiveName());
+                            }
+                            sb.append(" on ");
+                            if (a.getTarget() == null ) {
+                                sb.append(Datastuff.getInstance().droppedParticipants.get(a.getTargetId()).getLastKnownNickname());
+                            } else {
+                                sb.append(a.getTarget().getEffectiveName());
+                            }
+                            sb.append(", ");
+                            sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), member.getIdLong() == Datastuff.DAWN));
+                            sb.append(" left.");
+                            attackAdded = true;
+                        }
+                    }
+                } else { 
                     Participant part = Datastuff.getInstance().participants.get(target.getIdLong());
-                    StringBuilder sb = new StringBuilder();
                     if (target.equals(member)) {
                         sb.append("You have the following open attacks to deal with:");
                     } else {
                         sb.append(part.getLastKnownNickname()).append(" has the following open attacks to deal with:");
                     }
-                    boolean attackAdded = false;
                     for (Attack a : Datastuff.getInstance().attacks) {
-                        if (a.getTargetId().equals(target.getIdLong())) {
-                            sb.append("\nAttack by ").append(a.getAttacker().getEffectiveName()).append(", ");
-                            sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS)));
+                        if (a.getTargetId().equals(target.getIdLong())) {if (sb.length() > 1900) {
+                                attackStrings.add(sb.toString());
+                                sb.setLength(0);
+                            }
+                            sb.append("\nAttack by ");
+                            if (a.getAttacker() == null ) {
+                                sb.append(Datastuff.getInstance().droppedParticipants.get(a.getAttackerId()).getLastKnownNickname());
+                            } else {
+                                sb.append(a.getAttacker().getEffectiveName());
+                            }
+                            sb.append(", ");
+                            sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), member.getIdLong() == Datastuff.DAWN));
                             sb.append(" left.");
                             attackAdded = true;
                         }
                     }
-                    if (!attackAdded) {
-                        sb.append("\nNone, how lucky.");
+                }
+                if (!attackAdded) {
+                    sb.append("\nNone, how lucky.");
+                }
+                attackStrings.add(sb.toString());
+                for (String as : attackStrings) {
+                    event.getChannel().sendMessage(as).queue();
+                }
+            } else if (event.getName().equals("fridgecheck")) {
+                Datastuff.getInstance().attacks.sort( (a, b) -> { 
+                    if (a.getAttackHandle() == null && b.getAttackHandle() == null) {
+                        return 0;
+                    } else if (a.getAttackHandle() == null) {
+                        return -1;
+                    } else if (b.getAttackHandle() == null) {
+                        return 1;
                     }
-                    event.getHook().editOriginal(sb.toString()).queue();
+                    return Long.compare(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), b.getAttackHandle().getDelay(TimeUnit.MILLISECONDS));});
+                if (Datastuff.getInstance().participants.containsKey(Datastuff.LUKE)) {
+                    Datastuff.getInstance().fridgechecks++;
+                    event.getHook().editOriginal("Checking the fridge for the " + Datastuff.getInstance().fridgechecks + "th time...").queue();
+                    StringBuilder sb = new StringBuilder();
+                    ArrayList<String> attackStrings = new ArrayList<>();
+                    sb.append("These are the current contents of Luke's fridge:");
+                    boolean attackAdded = false;
+                    for (Attack a : Datastuff.getInstance().attacks) {
+                        if (a.getTargetId().equals(Datastuff.LUKE)) {
+                            if (sb.length() > 1900) {
+                                attackStrings.add(sb.toString());
+                                sb.setLength(0);
+                            }
+                            sb.append("\n").append(Datastuff.getInstance().fridgeContents.get(Datastuff.getInstance().random.nextInt(Datastuff.getInstance().fridgeContents.size())));
+                            sb.append(" (Attack by ");
+                            if (a.getAttacker() == null ) {
+                                sb.append(Datastuff.getInstance().droppedParticipants.get(a.getAttackerId()).getLastKnownNickname());
+                            } else {
+                                sb.append(a.getAttacker().getEffectiveName());
+                            }
+                            sb.append(", ");
+                            sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), member.getIdLong() == Datastuff.DAWN));
+                            sb.append(" left)");
+                            attackAdded = true;
+                        }
+                    }
+                    if (!attackAdded) {
+                        sb.append("\nNone, better get to restocking...");
+                    }
+                    attackStrings.add(sb.toString());
+                    for (String as : attackStrings) {
+                        event.getChannel().sendMessage(as).queue();
+                    }
                 } else {
-                    event.getHook().editOriginal(target.getEffectiveName() + " is not a participant in Demise, and as such, cannot be attacked.").queue();
+                    event.getHook().editOriginal("Luke is not a participant in Demise, and as such, has no fridge.").queue();
                     return;
                 }
+            }  else if (event.getName().equals("myattacks")) {
+                Datastuff.getInstance().attacks.sort( (a, b) -> { 
+                    if (a.getAttackHandle() == null && b.getAttackHandle() == null) {
+                        return 0;
+                    } else if (a.getAttackHandle() == null) {
+                        return -1;
+                    } else if (b.getAttackHandle() == null) {
+                        return 1;
+                    }
+                    return Long.compare(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), b.getAttackHandle().getDelay(TimeUnit.MILLISECONDS));});
+                Member attacker = member;
+                Role attackTeam = null;
+                if (event.getOptions().size() == 1) {
+                    attacker = event.getOptions().get(0).getAsMember();
+                    if (attacker == null) {
+                        try {
+                            attackTeam = event.getOptions().get(0).getAsRole();
+                        } catch (IllegalStateException e) {
+                        event.getHook().editOriginal("The attacker you've mentioned is not a valid deflecter. Please try again.").queue();
+                        return;
+                        }
+                    }
+                    if (attacker == null && attackTeam == null) {
+                        event.getHook().editOriginal("The attacker you've mentioned is not a valid attacker. Please try again.").queue();
+                        return;
+                    } else if (attacker == null) {
+                        if (!Datastuff.getInstance().teams.containsKey(attackTeam.getIdLong())) {
+                            event.getHook().editOriginal(attackTeam.getName() + " is not a valid team role. Please try again.").queue();
+                            return;
+                        }
+                    } else if (!Datastuff.getInstance().participants.containsKey(attacker.getIdLong())) {
+                        event.getHook().editOriginal(attacker.getEffectiveName() + " is not a participant in Demise, and as such, cannot attack.").queue();
+                        return;
+
+                    }
+                }
+
+                
+                event.getHook().editOriginal("Finding open attacks...").queue();
+                StringBuilder sb = new StringBuilder();
+                ArrayList<String> attackStrings = new ArrayList<>();
+                boolean attackAdded = false;
+                if (attackTeam != null) {
+                    Team team = Datastuff.getInstance().teams.get(attackTeam.getIdLong());
+                    sb.append(team.getTeamName()).append(" has the following open attacks that may still hit:");
+                    
+                    for (Attack a : Datastuff.getInstance().attacks) {
+                        if (team.getMembers().contains(a.getAttackerId())) {
+                            if (sb.length() > 1900) {
+                                attackStrings.add(sb.toString());
+                                sb.setLength(0);
+                            }
+                            sb.append("\nAttack by ");
+                            if (a.getAttacker() == null ) {
+                                sb.append(Datastuff.getInstance().droppedParticipants.get(a.getAttackerId()).getLastKnownNickname());
+                            } else {
+                                sb.append(a.getAttacker().getEffectiveName());
+                            }
+                            sb.append(" on ");
+                            if (a.getTarget() == null ) {
+                                sb.append(Datastuff.getInstance().droppedParticipants.get(a.getTargetId()).getLastKnownNickname());
+                            } else {
+                                sb.append(a.getTarget().getEffectiveName());
+                            }
+                            sb.append(", ");
+                            sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), member.getIdLong() == Datastuff.DAWN));
+                            sb.append(" left.");
+                            attackAdded = true;
+                        }
+                    }
+                } else { 
+                    Participant part = Datastuff.getInstance().participants.get(attacker.getIdLong());
+                    if (attacker.equals(member)) {
+                        sb.append("You have the following open attacks that may still hit:");
+                    } else {
+                        sb.append(part.getLastKnownNickname()).append(" has the following open attacks that may still hit:");
+                    }
+                    for (Attack a : Datastuff.getInstance().attacks) {
+                        if (a.getAttackerId().equals(attacker.getIdLong())) {
+                            if (sb.length() > 1900) {
+                                attackStrings.add(sb.toString());
+                                sb.setLength(0);
+                            }
+                            sb.append("\nAttack on ");
+                            if (a.getTarget() == null ) {
+                                sb.append(Datastuff.getInstance().droppedParticipants.get(a.getTargetId()).getLastKnownNickname());
+                            } else {
+                                sb.append(a.getTarget().getEffectiveName());
+                            }
+                            sb.append(", ");
+                            sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), member.getIdLong() == Datastuff.DAWN));
+                            sb.append(" left.");
+                            attackAdded = true;
+                        }
+                    }
+                }
+                if (!attackAdded) {
+                    sb.append("\nNone, how sad. Get to stabbing!");
+                }
+                attackStrings.add(sb.toString());
+                for (String as : attackStrings) {
+                    event.getChannel().sendMessage(as).queue();
+                }
+            } else if (event.getName().equals("allopenattacks")) {
+                Datastuff.getInstance().attacks.sort( (a, b) -> { 
+                    if (a.getAttackHandle() == null && b.getAttackHandle() == null) {
+                        return 0;
+                    } else if (a.getAttackHandle() == null) {
+                        return -1;
+                    } else if (b.getAttackHandle() == null) {
+                        return 1;
+                    }
+                    return Long.compare(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), b.getAttackHandle().getDelay(TimeUnit.MILLISECONDS));});
+                event.getHook().editOriginal("Getting all current attacks...").queue();
+                StringBuilder sb = new StringBuilder();
+                ArrayList<String> attackStrings = new ArrayList<>();
+                sb.append("There are currently ").append(Datastuff.getInstance().attacks.size()).append(" open attacks:");
+                boolean attackAdded = false;
+                for (Attack a : Datastuff.getInstance().attacks) {
+                    if (sb.length() > 1900) {
+                        attackStrings.add(sb.toString());
+                        sb.setLength(0);
+                    }
+                    sb.append("\n🗡️ ");
+                    if (a.getAttacker() == null ) {
+                        sb.append(Datastuff.getInstance().droppedParticipants.get(a.getAttackerId()).getLastKnownNickname());
+                    } else {
+                        sb.append(a.getAttacker().getEffectiveName());
+                    }
+                    sb.append(" 🛡️ ");                    
+                    if (a.getTarget() == null ) {
+                        sb.append(Datastuff.getInstance().droppedParticipants.get(a.getTargetId()).getLastKnownNickname());
+                    } else {
+                        sb.append(a.getTarget().getEffectiveName());
+                    }
+                    sb.append(", ");
+                    sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), member.getIdLong() == Datastuff.DAWN));
+                    sb.append(" left.");
+                    attackAdded = true;
+                }
+                if (!attackAdded) {
+                    sb.append("\nNone, how lucky.");
+                }
+                attackStrings.add(sb.toString());
+                for (String as : attackStrings) {
+                event.getChannel().sendMessage(as).queue();
+                }
+            } else if (event.getName().equals("nextattacks")) {
+                Datastuff.getInstance().attacks.sort( (a, b) -> { 
+                    if (a.getAttackHandle() == null && b.getAttackHandle() == null) {
+                        return 0;
+                    } else if (a.getAttackHandle() == null) {
+                        return -1;
+                    } else if (b.getAttackHandle() == null) {
+                        return 1;
+                    }
+                    return Long.compare(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), b.getAttackHandle().getDelay(TimeUnit.MILLISECONDS));});
+                StringBuilder sb = new StringBuilder();
+                ArrayList<String> attackStrings = new ArrayList<>();
+                sb.append("These people are closest to losing a life:");
+                boolean attackAdded = false;
+                int loopNumber = Math.min(10, Datastuff.getInstance().attacks.size());
+                for (int i = 0; i < loopNumber; i++) {
+                    Attack a = Datastuff.getInstance().attacks.get(i);
+                    if (sb.length() > 1900) {
+                        attackStrings.add(sb.toString());
+                        sb.setLength(0);
+                    }
+                    sb.append("\n🗡️ ");
+                    if (a.getAttacker() == null ) {
+                        sb.append(Datastuff.getInstance().droppedParticipants.get(a.getAttackerId()).getLastKnownNickname());
+                    } else {
+                        sb.append(a.getAttacker().getEffectiveName());
+                    }
+                    sb.append(" 🛡️ ");                    
+                    if (a.getTarget() == null ) {
+                        sb.append(Datastuff.getInstance().droppedParticipants.get(a.getTargetId()).getLastKnownNickname());
+                    } else {
+                        sb.append(a.getTarget().getEffectiveName());
+                    }
+                    sb.append(", ");
+                    sb.append(toHumanReadable(a.getAttackHandle().getDelay(TimeUnit.MILLISECONDS), member.getIdLong() == Datastuff.DAWN));
+                    sb.append(" left.");
+                    attackAdded = true;
+                }
+                if (!attackAdded) {
+                    sb.append("\nNone, how lucky.");
+                }
+                attackStrings.add(sb.toString());
+                for (String as : attackStrings) {
+                event.getChannel().sendMessage(as).queue();
+                }
             } else if (event.getName().equals("stateadd")) {
-                OptionMapping mapping = event.getOption("state");
+                if (Datastuff.getInstance().settings.hasNoAdminPermission(event.getMember().getRoles())) {
+                    warnAdmins(event);
+                } else {
+                    OptionMapping mapping = event.getOption("state");
+                    if (mapping == null) {
+                        event.getHook().editOriginal("You didn't provide any arguments. Yay you.").queue();
+                        return;
+                    }
+                    String state = mapping.getAsString();
+                    if (state.equals("")) {
+                        event.getHook().editOriginal("Please actually fill in a state.").queue();
+                        return;
+                    }
+                    else if (Datastuff.getInstance().states.contains(state)) {
+                        event.getHook().editOriginal("The state list already contains " + state + ". Try something more original.").queue();
+                        return;
+                    } else {
+                        Datastuff.getInstance().states.add(state);
+                        event.getHook().editOriginal("Successfully added the state of " + state).queue();
+                    }
+                }
+            } else if (event.getName().equals("state")) {
+                String state;
+                if (Datastuff.getInstance().states.size() == 0) {
+                    state = "causing a nullpointer";
+                } else {
+                    state = Datastuff.getInstance().states.get(Datastuff.getInstance().random.nextInt(Datastuff.getInstance().states.size()));
+                }
+                System.out.println("State tossed at caller: " + state);
+                event.getHook().editOriginal("Your state is the following: \n" + state).queue();
+            } else if (event.getName().equals("liststates")) {
+                event.getHook().editOriginal("Getting all states...").queue();
+                StringBuilder sb = new StringBuilder();
+                ArrayList<String> stateList = new ArrayList<>();
+                sb.append("These are all currently available states: \n");
+                int i = 1;
+                for (String state : Datastuff.getInstance().states) {
+                    if (sb.length() < 1950) {
+                        if (i != 1) sb.append(", ");
+                        sb.append("**").append(i).append(":** ").append(state);
+                        i++;
+                    } else  {
+                        stateList.add(sb.toString());
+                        sb.setLength(0);
+                        if (i != 1) sb.append(", ");
+                        sb.append("**").append(i).append(":** ").append(state);
+                        i++;
+                    }
+                }
+                stateList.add(sb.toString());
+                for (String states : stateList) {
+                    event.getChannel().sendMessage(states).queue();
+                }
+            } else if (event.getName().equals("stateedit")) {
+                if (Datastuff.getInstance().settings.hasNoAdminPermission(event.getMember().getRoles())) {
+                    warnAdmins(event);
+                } else {
+                    int stateNumber = event.getOption("statenumber").getAsInt() - 1;
+                    String newState = event.getOption("state").getAsString();
+                    if (Datastuff.getInstance().states.size() <= stateNumber) {
+                        event.getHook().editOriginal("Uh oh... I don't have that many states. Try a lower number, or double check with /liststates.").queue();
+                        return;
+                    } else if (stateNumber < 0) {
+                        event.getHook().editOriginal("I don't do negative state numbers. Try a higher number, or double check with /liststates.").queue();
+                        return;
+                    } else if (newState.equals("")) {
+                        event.getHook().editOriginal("Actually give me a new text for this state. Removing a state goes via /stateremove").queue();
+                        return;
+                    } else if (Datastuff.getInstance().states.contains(newState)) {
+                        event.getHook().editOriginal("The state list already contains " + newState + ". Try something more original.").queue();
+                        return;
+                    }
+                    String oldState = Datastuff.getInstance().states.get(stateNumber);
+                    if (oldState.equals("") || oldState == null) {
+                        event.getHook().editOriginal("No state with that number exists. Try a different number, or double check with /liststates.").queue();
+                        return;
+                    }
+                    Datastuff.getInstance().states.set(stateNumber, newState);
+                    event.getHook().editOriginal("Successfully changed state " + (stateNumber + 1) + " from '" + oldState + "' to '" + newState + "'.").queue();
+                    Datastuff.getInstance().toFile();
+                    return;
+                }
+            } else if (event.getName().equals("stateremove")) {
+                if (Datastuff.getInstance().settings.hasNoAdminPermission(event.getMember().getRoles())) {
+                    warnAdmins(event);
+                } else {
+                    int stateNumber = event.getOption("statenumber").getAsInt() - 1;
+                    if (Datastuff.getInstance().states.size() <= stateNumber) {
+                        event.getHook().editOriginal("Uh oh... I don't have that many states. Try a lower number, or double check with /liststates.").queue();
+                        return;
+                    } else if (stateNumber < 0) {
+                        event.getHook().editOriginal("I don't do negative state numbers. Try a higher number, or double check with /liststates.").queue();
+                        return;
+                    }
+                    String oldState = Datastuff.getInstance().states.get(stateNumber);
+                    if (oldState.equals("") || oldState == null) {
+                        event.getHook().editOriginal("No state with that number exists. Try a different number, or double check with /liststates.").queue();
+                        return;
+                    }
+                    Datastuff.getInstance().states.remove(stateNumber);
+                    event.getHook().editOriginal("Successfully removed state " + (stateNumber + 1) + " (" + oldState + ").").queue();
+                    Datastuff.getInstance().toFile();
+                    return;
+                }
+            } else if (event.getName().equals("fridgestuff")) {
+                OptionMapping mapping = event.getOption("content");
                 if (mapping == null) {
                     event.getHook().editOriginal("You didn't provide any arguments. Yay you.").queue();
                     return;
                 }
-                String state = mapping.getAsString();
-                if (state.equals("")) {
+                String content = mapping.getAsString();
+                if (content.equals("")) {
                     event.getHook().editOriginal("Please actually fill in a state.").queue();
+                    return;
                 }
-                else if (Datastuff.getInstance().states.contains(state)) {
-                    event.getHook().editOriginal("The state list already contains " + state + ". Try something more original.").queue();
+                else if (Datastuff.getInstance().fridgeContents.contains(content)) {
+                    event.getHook().editOriginal("The fridge list already contains " + content + ". Try something more original.").queue();
+                    return;
                 } else {
-                    Datastuff.getInstance().states.add(state);
-                    event.getHook().editOriginal("Successfully added the state of " + state).queue();
+                    Datastuff.getInstance().fridgeContents.add(content);
+                    event.getHook().editOriginal("Successfully added " + content + " to Luke's fridge!").queue();
                 }
-            } else if (event.getName().equals("state")) {
-                String state = Datastuff.getInstance().states.get(Datastuff.getInstance().random.nextInt(Datastuff.getInstance().states.size()));
-                System.out.println("State tossed at caller: " + state);
-                event.getHook().editOriginal("Your state is the following: \n" + state).queue();
             }
         }
         Datastuff.getInstance().toFile();
     }
 
-    private void sendEventReply(@Nonnull SlashCommandEvent event, @Nonnull String reply) {
+    private void sendEventReply(@NonNull SlashCommandInteractionEvent event, @NonNull String reply) {
         if (reply.length() < 2000) {
             event.getHook().editOriginal(reply).queue();
         } else {
@@ -2809,7 +3665,7 @@ public class Main extends ListenerAdapter {
         }
     }
 
-    private void sendChannelMessage(@Nonnull MessageChannel channel, @Nonnull String reply) {
+    private void sendChannelMessage(@NonNull MessageChannel channel, @NonNull String reply) {
         if (reply.length() < 2000) {
             channel.sendMessage(reply).queue();
         } else {
@@ -2850,13 +3706,19 @@ public class Main extends ListenerAdapter {
         }
     }
 
-    private String toHumanReadable(long millis) {
-        long minutes = (millis / 1000) / 60;
-        long seconds = (millis / 1000) % 60;
-        return (minutes + " minutes and " + seconds + " seconds");
+    private String toHumanReadable(long millis, boolean isDawn) {
+        Duration total = Duration.ofMillis(millis);
+        if (isDawn) {
+            return total.toString();
+        }
+        long days = total.toDays();
+        long hours = total.toHoursPart();
+        long minutes = total.toMinutesPart();
+        long seconds = total.toSecondsPart();
+        return String.format("%02d:%02d:%02d:%02d", days, hours, minutes, seconds);
     }
 
-    private void removeParticipant(@Nonnull SlashCommandEvent event, @Nonnull Member volunteer) {
+    private void removeParticipant(@NonNull SlashCommandInteractionEvent event, @NonNull Member volunteer) {
         Datastuff.getInstance().droppedParticipants.put(volunteer.getIdLong(),
                 Datastuff.getInstance().participants.get(volunteer.getIdLong()));
         Datastuff.getInstance().participants.remove(volunteer.getIdLong());
@@ -2885,13 +3747,13 @@ public class Main extends ListenerAdapter {
     private void stripLivesRoles(Member member, Guild guild) {
         List<Role> roles = member.getRoles();
         for (Role role : roles) {
-            if (Datastuff.getInstance().roles.contains(role) && !role.getName().contains("Participating in Demise 4")) {
+            if (Datastuff.getInstance().roles.contains(role) && !role.getName().contains("The Brave")) {
                 guild.removeRoleFromMember(member, role).queue();
             }
         }
     }
 
-    private void updateLives(@Nonnull SlashCommandEvent event, int lives, Participant p) {
+    private void updateLives(@NonNull SlashCommandInteractionEvent event, int lives, Participant p) {
         Guild guild = event.getGuild();
         if (guild == null) {
             return;
@@ -2906,17 +3768,6 @@ public class Main extends ListenerAdapter {
             p.setLastKnownNickname(temp.getEffectiveName());
         }
         Datastuff.getInstance().toFile();
-    }
-
-    @NotNull
-    private String[] getIdsFromString(String ids) {
-        ids = ids.replace("><", " ");
-        ids = ids.replace("@", "");
-        ids = ids.replace("<", "");
-        ids = ids.replace(">", "");
-        ids = ids.replace("!", "");
-        ids = ids.trim();
-        return ids.split(" ");
     }
 
     private Participant rejoin(Member volunteer, Guild guild) {
@@ -2944,16 +3795,16 @@ public class Main extends ListenerAdapter {
         return participant;
     }
 
-    private void warnAdmins(@Nonnull SlashCommandEvent event) {
+    private void warnAdmins(@NonNull SlashCommandInteractionEvent event) {
         if (event.getMember() == null) {
             System.err.println("Warning! Someone tried to call Demise commands without being a member.");
             event.getHook().editOriginal("Something went wrong. Please try again later.").queue();
         } else {
             System.err.println("Heads up, mods! " + event.getMember().getEffectiveName() + " (" + event.getMember().getAsMention() + ") " +
-                    "tried to use an admin-only command!");
+                    "tried to use an admin-only command (" + event.getName() + ")!");
             if (Datastuff.getInstance().settings.getModChannel() != null) {
                 Datastuff.getInstance().settings.getModChannel().sendMessage("Heads up, mods! " + event.getMember().getEffectiveName() + " (" + event.getMember().getAsMention() + ") " +
-                        "tried to use an admin-only command!").queue();
+                        "tried to use an admin-only command (" + event.getName() + ")!").queue();
             } else if (event.getGuild() != null && event.getGuild().getSystemChannel() != null) {
                 event.getGuild().getSystemChannel().sendMessage("yo mods i wanna snitch on someone but you didn't set" +
                         " a mod channel... please do so using `/settings modchannel`.").queue();
@@ -3001,7 +3852,7 @@ public class Main extends ListenerAdapter {
     }
 
     @Override
-    public void onGuildMemberRemove(@Nonnull GuildMemberRemoveEvent event) {
+    public void onGuildMemberRemove(@NonNull GuildMemberRemoveEvent event) {
         long id = event.getUser().getIdLong();
         if (Datastuff.getInstance().participants.containsKey(id)) {
             Datastuff.getInstance().droppedParticipants.put(id, Datastuff.getInstance().participants.get(id));
@@ -3015,7 +3866,7 @@ public class Main extends ListenerAdapter {
     }
 
     @Override
-    public void onGuildMemberUpdateNickname(@Nonnull GuildMemberUpdateNicknameEvent event) {
+    public void onGuildMemberUpdateNickname(@NonNull GuildMemberUpdateNicknameEvent event) {
         if (event.getGuild().equals(Datastuff.getInstance().fps)) {
             return;
         }
@@ -3029,7 +3880,7 @@ public class Main extends ListenerAdapter {
     }
 
     @Override
-    public void onRoleUpdateName(@Nonnull RoleUpdateNameEvent event) {
+    public void onRoleUpdateName(@NonNull RoleUpdateNameEvent event) {
         long id = event.getRole().getIdLong();
         if (Datastuff.getInstance().teams.containsKey(id)) {
             Team team = Datastuff.getInstance().teams.get(id);
@@ -3038,8 +3889,3 @@ public class Main extends ListenerAdapter {
     }
 
 }
-
-//TODO PRIO WHENEVER document code >:(
-
-
-
