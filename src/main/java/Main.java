@@ -245,14 +245,20 @@ public class Main extends ListenerAdapter {
                             .addOption(OptionType.USER, "defender",
                                     "The participant executing the deflect. Defaults to the defendee if left blank.")).queue();
             guild.upsertCommand("dailies",
-                    "Look up how close to the daily attack and deflect limits you are.").queue();
+                    "Look up how close to the daily attack and deflect limits you are.")
+                    .addOption(OptionType.USER, "target", "The participant to target.", true).queue();
             guild.upsertCommand("stats", "Retrieves the stats of a participant.")
                     .addOption(OptionType.USER, "participant", "The participant you want to check the stats of.",
                             false).queue();
+            guild.upsertCommand("teamstats", "Retrieves the stats of a team.")
+                    .addOption(OptionType.ROLE, "team", "The team you want to check the stats of.",
+                            true).queue();
             guild.upsertCommand("teammates", "Retrieves the amount of unique living teammates a participant has.")
                     .addOption(OptionType.USER, "target", "The participant to target.", true).queue();
             guild.upsertCommand("teamlookup", "Retrieves members of a specific team.")
                     .addOption(OptionType.ROLE, "team", "The team you want information of.", true).queue();
+            guild.upsertCommand("lifelookup", "Retrieves participants with a specific amount of lives.")
+                    .addOption(OptionType.ROLE, "lives", "The life amount you want to look up.", true).queue();
             guild.upsertCommand("teamlist", "Displays a list of all teams.").queue();
             guild.upsertCommand("leaderboard", "Shows the leaderboard of most successful attackers.").queue();
             guild.upsertCommand("kiss", "Gives a little smooch to another person.")
@@ -260,6 +266,9 @@ public class Main extends ListenerAdapter {
                     .addOption(OptionType.BOOLEAN, "platonic", "Whether I should add /p to the end.", true).queue();
             guild.upsertCommand("kick", "Gives a kick to another person.")
                     .addOption(OptionType.USER, "target", "The person you want to kick.", true)
+                    .addOption(OptionType.BOOLEAN, "derogatory", "Whether I should add (derogatory) to the end.", true).queue();
+            guild.upsertCommand("bite", "Bite another person.")
+                    .addOption(OptionType.USER, "target", "The person you want to bite.", true)
                     .addOption(OptionType.BOOLEAN, "derogatory", "Whether I should add (derogatory) to the end.", true).queue();
             guild.upsertCommand("gaymeter", "Calculates how gay a user is.")
                     .addOption(OptionType.USER, "target", "The user you want to target. If not given, defaults to you.").queue();
@@ -2937,34 +2946,66 @@ public class Main extends ListenerAdapter {
                 }
             } else if (event.getName().equals("dailies")) {
                 if (!Datastuff.getInstance().settings.isDemiseActive()) {
-                    event.getHook().editOriginal("Demise is not currently active. You can neither attack nor deflect.").queue();
+                    event.getHook().editOriginal("Demise is not currently active. There is no attacking or deflecting to be done.").queue();
                     return;
                 }
                 Participant participant;
-                if (Datastuff.getInstance().participants.containsKey(member.getIdLong())) {
-                    participant = Datastuff.getInstance().participants.get(member.getIdLong());
+                if (event.getOptions().size() == 0) {
+                    if (Datastuff.getInstance().participants.containsKey(member.getIdLong())) {
+                        participant = Datastuff.getInstance().participants.get(member.getIdLong());
+                        participant.setLastKnownNickname(member.getEffectiveName());
+                    } else {
+                        event.getHook().editOriginal("You are not participating in Demise. Your daily limits are 0 attacks and 0 deflects.").queue();
+                        return;
+                    }
+                    String attackString;
+                    String deflectString;
+                    if (Datastuff.getInstance().settings.isAttack()) {
+                        attackString =
+                                "You have used " + participant.getDailyAttackCount() + "/" + Datastuff.getInstance().settings.getDailyAttacks() + " daily attacks.";
+                    } else {
+                        attackString = "The only limits to your attacks today are your own free time and energy.";
+                    }
+                    if (participant.getLives() == 0) {
+                        deflectString = "You cannot deflect because you are dead.";
+                    } else if (Datastuff.getInstance().settings.isDeflect()) {
+                        deflectString =
+                                "You have used " + participant.getDailyDeflectCount() + "/" + Datastuff.getInstance().settings.getDailyDeflects() + " daily deflects.";
+                    } else {
+                        deflectString = "You cannot deflect today.";
+                    }
+                    event.getHook().editOriginal(attackString + " " + deflectString).queue();
                 } else {
-                    event.getHook().editOriginal("You are not participating in Demise. Your daily limits are 0 attacks and 0 deflects" +
-                            ".").queue();
-                    return;
+                    Member target = event.getOptions().get(0).getAsMember();
+                    if (target == null) {
+                        event.getHook().editOriginal("This is not a valid participant, please try again.").queue();
+                        return;
+                    } else if (Datastuff.getInstance().participants.containsKey(target.getIdLong())) {
+                        participant = Datastuff.getInstance().participants.get(target.getIdLong());
+                        participant.setLastKnownNickname(target.getEffectiveName());
+                    } else {
+                        event.getHook().editOriginal(target.getEffectiveName() + " is not participating in Demise, and as such, they can neither attack nor deflect.").queue();
+                        return;
+                    }
+                    
+                    String attackString;
+                    String deflectString;
+                    if (Datastuff.getInstance().settings.isAttack()) {
+                        attackString =
+                                participant.getLastKnownNickname() + " has used " + participant.getDailyAttackCount() + "/" + Datastuff.getInstance().settings.getDailyAttacks() + " daily attacks.";
+                    } else {
+                        attackString = "The only limits to " + participant.getLastKnownNickname() +"'s' attacks today are their own free time and energy.";
+                    }
+                    if (participant.getLives() == 0) {
+                        deflectString =  participant.getLastKnownNickname() + " cannot deflect because they are dead.";
+                    } else if (Datastuff.getInstance().settings.isDeflect()) {
+                        deflectString =
+                                 participant.getLastKnownNickname() + " has used " + participant.getDailyDeflectCount() + "/" + Datastuff.getInstance().settings.getDailyDeflects() + " daily deflects.";
+                    } else {
+                        deflectString =  participant.getLastKnownNickname() + " cannot deflect today.";
+                    }
+                    event.getHook().editOriginal(attackString + " " + deflectString).queue();
                 }
-                String attackString;
-                String deflectString;
-                if (Datastuff.getInstance().settings.isAttack()) {
-                    attackString =
-                            "You have used " + participant.getDailyAttackCount() + "/" + Datastuff.getInstance().settings.getDailyAttacks() + " daily attacks.";
-                } else {
-                    attackString = "The only limit to your attacks today are your own free time and energy.";
-                }
-                if (participant.getLives() == 0) {
-                    deflectString = "You cannot deflect because you are dead.";
-                } else if (Datastuff.getInstance().settings.isDeflect()) {
-                    deflectString =
-                            "You have used " + participant.getDailyDeflectCount() + "/" + Datastuff.getInstance().settings.getDailyDeflects() + " daily deflects.";
-                } else {
-                    deflectString = "You cannot deflect today.";
-                }
-                event.getHook().editOriginal(attackString + " " + deflectString).queue();
             } else if (event.getName().equals("stats")) {
                 if (event.getOptions().size() == 0) {
                     if (Datastuff.getInstance().participants.containsKey(member.getIdLong())) {
@@ -2991,6 +3032,29 @@ public class Main extends ListenerAdapter {
                         return;
                     }
                 }
+            } else if (event.getName().equals("teamstats")) {
+                Role role = event.getOptions().get(0).getAsRole();
+                if (!Datastuff.getInstance().teams.containsKey(role.getIdLong())) {
+                    event.getHook().editOriginal(role.getName() + " is not a valid team role. Please try again.").queue();
+                    return;
+                }
+                Team team = Datastuff.getInstance().teams.get(role.getIdLong());
+                int livesLeft = 0;
+                int attackCount = 0;
+                int killCount = 0;
+                int deflectCount = 0;
+                for (Long mem : team.getMembers()) {
+                    if (Datastuff.getInstance().participants.containsKey(mem)) {
+                        Participant p = Datastuff.getInstance().participants.get(mem);
+                        livesLeft += p.getLives();
+                        attackCount += p.getAttackCount();
+                        killCount += p.getKillCount();
+                        deflectCount += p.getDeflectCount();
+                    }
+                }
+                event.getHook().editOriginal(team.getTeamName() + "'s stats are the following:\n" + "Lives left: " + livesLeft + "\nAttacks made: " + attackCount + " (" + killCount + " " +
+                "successful)\nDeflects made: " + deflectCount).queue();
+                return;
             } else if (event.getName().equals("teammates")) {
                 Member target = event.getOptions().get(0).getAsMember();
                 if (target == null) {
@@ -3082,6 +3146,22 @@ public class Main extends ListenerAdapter {
                 }
                 sendEventReply(event, team.getTeamName() + " currently has the following active members: " + sb);
                 return;
+            } else if (event.getName().equals("lifelookup")) {
+                Role role = event.getOptions().get(0).getAsRole();
+                if (!Datastuff.getInstance().roles.contains(role)) {
+                    event.getHook().editOriginal(role.getName() + " is not a valid lives role. Please try again.").queue();
+                    return;
+                }
+                int livesLeft = Datastuff.getInstance().roles.indexOf(role);
+                StringBuilder sb = new StringBuilder();
+                Datastuff.getInstance().participants.forEach( (key, value) -> {
+                    if (value.getLives() == livesLeft) {
+                        sb.append("\n");
+                        sb.append(value.getLastKnownNickname());
+                    }
+                });
+                sendEventReply(event, "These are the current people with lives role " + role.getName() + ": " + sb);
+                return;
             } else if (event.getName().equals("leaderboard")) {
                 if (!Datastuff.getInstance().settings.isDemiseActive()) {
                     event.getHook().editOriginal("Demise is not active, and as such, there is no leaderboard.").queue();
@@ -3127,6 +3207,16 @@ public class Main extends ListenerAdapter {
                 } else {
                     event.getHook().editOriginal(member.getEffectiveName() + " gives " + target.getAsMention() +
                             " a kick!" + (mean ? " (derogatory)" : " (affectionate)")).queue();
+                }
+            } else if (event.getName().equals("bite")) {
+                Member target = event.getOptions().get(0).getAsMember();
+                boolean mean = event.getOptions().get(1).getAsBoolean();
+                if (target == null) {
+                    event.getHook().editOriginal("You can't bite ghosts. Try again please.").queue();
+                    return;
+                } else {
+                    event.getHook().editOriginal(member.getEffectiveName() + " bites " + target.getAsMention() +
+                            "!" + (mean ? " (derogatory)" : " (affectionate)")).queue();
                 }
             } else if (event.getName().equals("gaymeter")) {
                 Member target = member;
@@ -3854,7 +3944,7 @@ public class Main extends ListenerAdapter {
     @Override
     public void onGuildMemberRemove(@NonNull GuildMemberRemoveEvent event) {
         long id = event.getUser().getIdLong();
-        if (Datastuff.getInstance().participants.containsKey(id)) {
+        if (Datastuff.getInstance().participants.containsKey(id) && Datastuff.DEMISESERVER == event.getGuild().getIdLong()) {
             Datastuff.getInstance().droppedParticipants.put(id, Datastuff.getInstance().participants.get(id));
             Datastuff.getInstance().participants.remove(id);
             Datastuff.getInstance().toFile();
